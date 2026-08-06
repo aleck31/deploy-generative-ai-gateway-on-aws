@@ -201,6 +201,12 @@ variable "timezone" {
   default     = "UTC"
 }
 
+variable "lark_debug" {
+  description = "Set to \"true\" to log raw alert payloads in the middleware"
+  type        = string
+  default     = ""
+}
+
 variable "use_route53" {
   description = "Whether to use Route53 for DNS management. If false, no Route53 resources will be created."
   type        = bool

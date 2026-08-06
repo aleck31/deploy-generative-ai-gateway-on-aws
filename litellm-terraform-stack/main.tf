@@ -80,6 +80,7 @@ module "ecs_cluster" {
   lark_webhook_url = var.lark_webhook_url
   lark_webhook_secret = var.lark_webhook_secret
   timezone = var.timezone
+  lark_debug = var.lark_debug
   certificate_arn = var.certificate_arn
   wafv2_acl_arn = module.base.WafAclArn
   record_name = var.record_name
@@ -182,6 +183,7 @@ module "eks_cluster" {
   lark_webhook_url = var.lark_webhook_url
   lark_webhook_secret = var.lark_webhook_secret
   timezone = var.timezone
+  lark_debug = var.lark_debug
   certificate_arn = var.certificate_arn
   wafv2_acl_arn = module.base.WafAclArn
   record_name = var.record_name

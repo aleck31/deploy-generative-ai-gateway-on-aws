@@ -28,6 +28,9 @@ from fastapi.responses import JSONResponse, Response
 
 LARK_WEBHOOK_URL = os.environ.get("LARK_WEBHOOK_URL", "").strip()
 LARK_WEBHOOK_SECRET = os.environ.get("LARK_WEBHOOK_SECRET", "").strip()
+# When enabled, log the raw Slack-format payload LiteLLM posts to this bridge.
+# Useful for troubleshooting alert formatting; off by default.
+LARK_DEBUG = os.environ.get("LARK_DEBUG", "").strip().lower() in ("1", "true", "yes")
 
 router = APIRouter()
 
@@ -180,6 +183,12 @@ async def slack_to_lark(request: Request):
         payload = await request.json()
     except Exception:
         payload = {"text": (await request.body()).decode("utf-8", "replace")}
+
+    if LARK_DEBUG:
+        print(
+            f"[lark-debug] raw payload from litellm: {json.dumps(payload, ensure_ascii=False)}",
+            flush=True,
+        )
 
     lark_body = _build_message(_extract_text(payload))
 

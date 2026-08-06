@@ -17,7 +17,14 @@ region = os.environ.get('BEDROCK_INFERENCE_REGION', '').strip() or os.environ.ge
 model_list = []
 for item in raw:
     if 'litellm_params' in item:
-        # Full format - pass through as-is
+        # Full (native LiteLLM) format - passed through as-is, except that
+        # aws_region_name is auto-filled for bedrock routes when omitted, so a
+        # single BEDROCK_INFERENCE_REGION still drives every Bedrock model.
+        params = item['litellm_params']
+        model_str = str(params.get('model', ''))
+        is_bedrock = model_str.startswith('bedrock/')
+        if is_bedrock and 'aws_region_name' not in params and not params.get('api_base'):
+            params['aws_region_name'] = region
         model_list.append(item)
     else:
         # Simple format - auto-generate litellm_params
@@ -70,11 +77,18 @@ config.setdefault('litellm_settings', {})['timezone'] = tz
 # Covers all alert types (budget, exceptions, slow requests, daily/weekly reports, etc.). 
 # Empty values disable the respective sink.
 _LARK_BRIDGE_URL = 'http://localhost:3000/webhook/slack-to-lark'
-_ALERT_TYPES = [
+# Alert types used when fanning out to multiple sinks, and (if ALERT_TYPES is set)
+# the types LiteLLM is allowed to send at all. LiteLLM has no level-based filter,
+# so ALERT_TYPES is the way to cut alert noise (e.g. drop the periodic reports).
+_ALL_ALERT_TYPES = [
     'llm_exceptions', 'llm_too_slow', 'llm_requests_hanging', 'budget_alerts',
     'spend_reports', 'db_exceptions', 'daily_reports', 'cooldown_deployment',
     'new_model_added', 'outage_alerts',
 ]
+_configured_types = [
+    t.strip() for t in os.environ.get('ALERT_TYPES', '').split(',') if t.strip()
+]
+_ALERT_TYPES = _configured_types or _ALL_ALERT_TYPES
 _alert_sinks = []
 if os.environ.get('SLACK_WEBHOOK_URL', '').strip():
     _alert_sinks.append(os.environ['SLACK_WEBHOOK_URL'].strip())
@@ -85,6 +99,10 @@ if _alert_sinks:
     gs = config.setdefault('general_settings', {})
     if 'slack' not in gs.setdefault('alerting', []):
         gs['alerting'].append('slack')
+    # Only restrict alert_types when explicitly configured; otherwise leave it
+    # unset so LiteLLM uses its own defaults.
+    if _configured_types:
+        gs['alert_types'] = _configured_types
     if len(_alert_sinks) == 1:
         # Single destination: the simple SLACK_WEBHOOK_URL env is enough.
         config.setdefault('environment_variables', {})['SLACK_WEBHOOK_URL'] = _alert_sinks[0]

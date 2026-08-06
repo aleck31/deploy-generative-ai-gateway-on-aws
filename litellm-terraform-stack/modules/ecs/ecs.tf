@@ -191,7 +191,8 @@ resource "aws_ecs_task_definition" "litellm" {
       { "name": "OKTA_AUDIENCE", "value": "${var.okta_audience}" },
       { "name": "TZ", "value": "${var.timezone}" },
       { "name": "LARK_WEBHOOK_URL", "value": "${var.lark_webhook_url}" },
-      { "name": "LARK_WEBHOOK_SECRET", "value": "${var.lark_webhook_secret}" }
+      { "name": "LARK_WEBHOOK_SECRET", "value": "${var.lark_webhook_secret}" },
+      { "name": "LARK_DEBUG", "value": "${var.lark_debug}" }
     ],
     "secrets": [
       {

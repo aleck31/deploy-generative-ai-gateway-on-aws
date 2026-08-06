@@ -4,6 +4,16 @@
 
 ## Changelog
 
+### v1.2.1
+- 升级默认 LiteLLM 版本至 v1.93.1
+- 新增 `ALERT_TYPES` 配置项：按告警类型过滤，用于降噪。留空则沿用 LiteLLM 默认（全部开启）
+  - LiteLLM 原生**不支持**按告警级别（Low/Medium/High）过滤，`alert_types` 是唯一的原生过滤维度，且对 Slack / Lark 所有通道同时生效
+  - 例：排除周期性报表 `ALERT_TYPES="llm_exceptions,budget_alerts,llm_too_slow,llm_requests_hanging,outage_alerts,db_exceptions"`
+- 新增 `LARK_DEBUG` 开关：设为 `true` 时将 LiteLLM 发来的原始告警 payload 记录到 CloudWatch，便于排查告警格式问题；默认关闭
+- Lark 告警卡片改为结构化渲染：按级别着色标题（Low 蓝 / Medium 橙 / High 红）、Level 与 Time 双列、分割线
+- 修复告警时间戳显示 UTC 的问题：容器注入 `TZ` 环境变量（`litellm_settings.timezone` 不影响告警时间戳）
+- 更新默认模型列表：新增 Claude 5（Opus 5 / Sonnet 5 / Fable 5，含 Converse 与 Invoke 变体，默认 `max_tokens: 32768`）、GPT-5.6（sol / terra / luna 三档）
+
 ### v1.2.0
 - 新增 **Lark（飞书）告警**支持：只需在 `.env` 设置 `LARK_WEBHOOK_URL`（可选 `LARK_WEBHOOK_SECRET` 签名校验）即可，`deploy.sh` 自动接线
   - middleware 新增内部端点 `/webhook/slack-to-lark`（独立模块 `middleware/lark_alerting.py`），把 LiteLLM 的 Slack 格式告警翻译成 Lark 卡片转发,覆盖全部告警类型
@@ -114,10 +124,10 @@ vi config/models.yaml
 
 ### LiteLLM Version Policy
 
-Default: `v1.91.3`. LiteLLM adopts [SemVer](https://semver.org/) since v1.84.0:
+Default: `v1.93.1`. LiteLLM adopts [SemVer](https://semver.org/) since v1.84.0:
 
-- **MINOR** (v1.91.0 → v1.92.0): weekly release, includes new features
-- **PATCH** (v1.91.0 → v1.91.3): hotfix only, no new features
+- **MINOR** (v1.93.0 → v1.94.0): weekly release, includes new features
+- **PATCH** (v1.93.0 → v1.93.1): hotfix only, no new features
 - New features (e.g. GPT-5 on Bedrock) only land in the latest MINOR, not backported
 
 See [LiteLLM versioning blog](https://docs.litellm.ai/blog/cleaner-release-versions) for details.
@@ -147,6 +157,16 @@ LiteLLM alerts (budget/spend, LLM exceptions, slow/hanging requests, daily & wee
 | `SLACK_WEBHOOK_URL` | Send alerts to Slack (native LiteLLM alerting) |
 | `LARK_WEBHOOK_URL` | Send alerts to a Lark custom-bot webhook |
 | `LARK_WEBHOOK_SECRET` | Optional — Lark signature-verification secret |
+| `LARK_DEBUG` | Optional — set `true` to log raw alert payloads to CloudWatch (troubleshooting) |
+| `ALERT_TYPES` | Optional — comma-separated alert types to send; empty = LiteLLM defaults (all) |
+
+**Reducing alert noise:** LiteLLM has no level-based (Low/Medium/High) filter — `alert_types` is the only native filter, and it applies to every channel (Slack and Lark alike). The periodic reports are usually the noisiest, so a common setup is:
+
+```bash
+ALERT_TYPES="llm_exceptions,budget_alerts,llm_too_slow,llm_requests_hanging,outage_alerts,db_exceptions"
+```
+
+This drops `spend_reports`, `daily_reports`, `new_model_added`, `fallback_reports` and `region_outage_alerts` while keeping failures and budget alerts.
 
 When both `SLACK_WEBHOOK_URL` and `LARK_WEBHOOK_URL` are set, alerts fan out to both.
 

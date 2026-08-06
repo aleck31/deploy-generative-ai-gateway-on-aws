@@ -255,6 +255,11 @@ resource "kubernetes_deployment" "litellm" {
           }
 
           env {
+            name  = "LARK_DEBUG"
+            value = var.lark_debug
+          }
+
+          env {
             name  = "AWS_REGION"
             value = data.aws_region.current.name
           }

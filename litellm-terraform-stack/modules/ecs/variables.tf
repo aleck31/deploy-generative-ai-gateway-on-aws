@@ -215,6 +215,12 @@ variable "timezone" {
   default     = "UTC"
 }
 
+variable "lark_debug" {
+  description = "Set to \"true\" to log raw alert payloads in the middleware"
+  type        = string
+  default     = ""
+}
+
 variable "certificate_arn" {
   description = "ARN of the ACM certificate"
   type        = string

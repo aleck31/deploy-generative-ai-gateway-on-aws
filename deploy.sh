@@ -342,6 +342,7 @@ export TF_VAR_okta_audience=$OKTA_AUDIENCE
 export TF_VAR_okta_issuer=$OKTA_ISSUER
 export TF_VAR_lark_webhook_url=${LARK_WEBHOOK_URL:-}
 export TF_VAR_lark_webhook_secret=${LARK_WEBHOOK_SECRET:-}
+export TF_VAR_lark_debug=${LARK_DEBUG:-}
 export TF_VAR_timezone="${LITELLM_TIMEZONE:-$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)}"
 export TF_VAR_record_name=$RECORD_NAME
 export TF_VAR_hosted_zone_name=$HOSTED_ZONE_NAME
