@@ -1,14 +1,19 @@
 ###############################################################################
 # Secrets Manager: LiteLLM master/salt keys
 ###############################################################################
-# Generate random strings for master and salt
+# Generate random strings for master and salt.
+# Skipped when an existing key is supplied (blue/green migration): the salt key
+# encrypts credentials stored in the DB and LiteLLM has no salt-key rotation path,
+# so it must be carried over when reusing an existing database.
 resource "random_password" "litellm_master" {
+  count   = var.existing_litellm_master_key == "" ? 1 : 0
   length  = 21
   special = false
 }
 
 resource "random_password" "litellm_salt" {
-  length  = 21  # Reduced by 3 to account for "sk-" prefix
+  count   = var.existing_litellm_salt_key == "" ? 1 : 0
+  length  = 21 # Reduced by 3 to account for "sk-" prefix
   special = false
 }
 
@@ -20,8 +25,8 @@ resource "aws_secretsmanager_secret" "litellm_master_salt" {
 }
 
 locals {
-  litellm_master_key = "sk-${random_password.litellm_master.result}"
-  litellm_salt_key = "sk-${random_password.litellm_salt.result}"
+  litellm_master_key = var.existing_litellm_master_key != "" ? var.existing_litellm_master_key : "sk-${random_password.litellm_master[0].result}"
+  litellm_salt_key   = var.existing_litellm_salt_key != "" ? var.existing_litellm_salt_key : "sk-${random_password.litellm_salt[0].result}"
 }
 
 # Store the generated values

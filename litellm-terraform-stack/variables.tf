@@ -201,6 +201,25 @@ variable "timezone" {
   default     = "UTC"
 }
 
+# Reuse an existing LiteLLM master/salt key instead of generating new random ones.
+# Needed for blue/green migrations: the salt key encrypts credentials stored in the
+# DB (DB-stored models, provider credentials), and LiteLLM does NOT support salt-key
+# rotation — if it changes, those stored credentials can no longer be decrypted.
+# Leave empty to generate new random keys (normal first-time deployment).
+variable "existing_litellm_master_key" {
+  description = "Reuse an existing LITELLM_MASTER_KEY (empty = generate a new random one)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "existing_litellm_salt_key" {
+  description = "Reuse an existing LITELLM_SALT_KEY (empty = generate a new random one). Must be carried over when migrating a database that has DB-stored credentials."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "lark_debug" {
   description = "Set to \"true\" to log raw alert payloads in the middleware"
   type        = string

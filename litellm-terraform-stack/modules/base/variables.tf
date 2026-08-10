@@ -92,3 +92,18 @@ variable "enable_waf" {
   type        = bool
   default     = false
 }
+
+
+variable "existing_litellm_master_key" {
+  description = "Reuse an existing LITELLM_MASTER_KEY (empty = generate a new random one)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "existing_litellm_salt_key" {
+  description = "Reuse an existing LITELLM_SALT_KEY (empty = generate a new random one)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}

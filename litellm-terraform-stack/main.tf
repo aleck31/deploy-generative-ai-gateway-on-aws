@@ -19,6 +19,8 @@ resource "aws_cloudformation_stack" "guidance_deployment_metrics" {
 module "base" {
   source = "./modules/base"
   name = var.name
+  existing_litellm_master_key = var.existing_litellm_master_key
+  existing_litellm_salt_key = var.existing_litellm_salt_key
   vpc_id = var.vpc_id
   deployment_platform = local.platform
   create_vpc_endpoints_in_existing_vpc = var.create_vpc_endpoints_in_existing_vpc

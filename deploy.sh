@@ -344,6 +344,8 @@ export TF_VAR_lark_webhook_url=${LARK_WEBHOOK_URL:-}
 export TF_VAR_lark_webhook_secret=${LARK_WEBHOOK_SECRET:-}
 export TF_VAR_lark_debug=${LARK_DEBUG:-}
 export TF_VAR_timezone="${LITELLM_TIMEZONE:-$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)}"
+export TF_VAR_existing_litellm_master_key=${EXISTING_LITELLM_MASTER_KEY:-}
+export TF_VAR_existing_litellm_salt_key=${EXISTING_LITELLM_SALT_KEY:-}
 export TF_VAR_record_name=$RECORD_NAME
 export TF_VAR_hosted_zone_name=$HOSTED_ZONE_NAME
 export TF_VAR_create_private_hosted_zone_in_existing_vpc=$CREATE_PRIVATE_HOSTED_ZONE_IN_EXISTING_VPC
@@ -466,7 +468,11 @@ if [ $? -eq 0 ]; then
     echo "========================================="
     echo "  Deployment Summary"
     echo "========================================="
-    MASTER_SECRET=$(aws secretsmanager list-secrets --query "SecretList[?contains(Name,'MasterSalt')].Name" --output text)
+    MASTER_SECRET=$(cd litellm-terraform-stack && terraform output -raw LitellmMasterSaltSecretArn 2>/dev/null || true)
+    if [ -z "$MASTER_SECRET" ]; then
+        # Fallback: match by name (may be ambiguous if several stacks share an account/region)
+        MASTER_SECRET=$(aws secretsmanager list-secrets --query "SecretList[?contains(Name,'MasterSalt')].Name" --output text | awk '{print $1}')
+    fi
     if [ -n "$MASTER_SECRET" ]; then
         MASTER_KEY=$(aws secretsmanager get-secret-value --secret-id "$MASTER_SECRET" --query "SecretString" --output text | python3 -c "import json,sys;print(json.loads(sys.stdin.read())['LITELLM_MASTER_KEY'])")
         echo "  Master Key:  $MASTER_KEY"
