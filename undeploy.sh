@@ -23,11 +23,21 @@ echo $aws_region
 
 APP_NAME=litellm
 MIDDLEWARE_APP_NAME=middleware
-LOG_BUCKET_STACK_NAME="log-bucket-stack"
-MAIN_STACK_NAME="litellm-stack"
 
 # Load environment variables from .env file
 source .env
+
+# Resolved after .env is loaded so STACK_NAME can be set there.
+STACK_NAME="${STACK_NAME:-litellm-stack}"
+LOG_BUCKET_STACK_NAME="log-bucket-stack"
+MAIN_STACK_NAME="${STACK_NAME}"
+# Keep the historical state keys for the default stack name so existing deployments are untouched.
+if [ "$STACK_NAME" = "litellm-stack" ]; then
+    STATE_KEY_PREFIX=""
+else
+    STATE_KEY_PREFIX="${STACK_NAME}/"
+    LOG_BUCKET_STACK_NAME="${STACK_NAME}-log-bucket"
+fi
 
 if [[ (-z "$LITELLM_VERSION") || ("$LITELLM_VERSION" == "placeholder") ]]; then
     echo "LITELLM_VERSION must be set in .env file"
@@ -231,13 +241,13 @@ fi
 
 cat > backend.hcl << EOF
 bucket  = "${TERRAFORM_S3_BUCKET_NAME}"
-key     = "terraform-unified.tfstate"
+key     = "${STATE_KEY_PREFIX}terraform-unified.tfstate"
 region  = "${aws_region}"
 encrypt = true
 EOF
 echo "Generated backend.hcl configuration"
 
-terraform init -backend-config=backend.hcl
+terraform init -backend-config=backend.hcl -reconfigure
 terraform destroy -auto-approve
 
 if [ $? -eq 0 ]; then
@@ -252,13 +262,13 @@ cd litellm-s3-log-bucket-terraform
 
 cat > backend.hcl << EOF
 bucket  = "${TERRAFORM_S3_BUCKET_NAME}"
-key     = "terraform-log-bucket.tfstate"
+key     = "${STATE_KEY_PREFIX}terraform-log-bucket.tfstate"
 region  = "${aws_region}"
 encrypt = true
 EOF
 echo "Generated backend.hcl configuration"
 
-terraform init -backend-config=backend.hcl
+terraform init -backend-config=backend.hcl -reconfigure
 terraform destroy -auto-approve
 
 if [ $? -eq 0 ]; then
@@ -267,24 +277,13 @@ else
     echo "Undeployment failed"
 fi
 
-# Function to safely delete a repository
-delete_repo() {
-    local repo_name=$1
-    
-    # Check if repository exists
-    if aws ecr describe-repositories --repository-names "$repo_name" 2>/dev/null; then
-        # Delete all images if repository exists
-        aws ecr list-images --repository-name "$repo_name" --query 'imageIds[*]' --output json 2>/dev/null | \
-        aws ecr batch-delete-image --repository-name "$repo_name" --image-ids file:///dev/stdin 2>/dev/null || true
-        
-        # Delete the repository
-        aws ecr delete-repository --repository-name "$repo_name" --force
-        echo "Repository $repo_name deleted successfully"
-    else
-        echo "Repository $repo_name does not exist, skipping"
-    fi
-}
-
-# # Delete both repositories
-delete_repo "$APP_NAME"
-delete_repo "$MIDDLEWARE_APP_NAME"
+# ECR repositories are intentionally NOT deleted here.
+# They are shared by every stack in the account/region (the repository names carry no
+# stack name), and images are usually reused across environments, so removing them on
+# undeploy would break any other deployment that still pulls from them.
+# Delete them manually if you are decommissioning the account/region entirely:
+#   aws ecr delete-repository --repository-name litellm --force
+#   aws ecr delete-repository --repository-name middleware --force
+echo ""
+echo "Note: ECR repositories '$APP_NAME' and '$MIDDLEWARE_APP_NAME' were left in place"
+echo "      (shared across stacks). Delete them manually if no longer needed."

@@ -4,6 +4,16 @@
 
 ## Changelog
 
+### v1.2.2
+- 新增 `STACK_NAME` 配置项：自定义所有资源的名称前缀（默认 `litellm-stack`），可在同一账号/区域内并行部署多套独立环境（dev/staging/prod，或蓝绿升级）
+  - 非默认值时 Terraform state key 自动加命名空间，同一 state 桶内互不覆盖
+  - 默认值下资源名与 state key 与此前完全一致，现有部署零影响
+- 修复 `undeploy.sh` 在 `source .env` 之前读取 `STACK_NAME`：自定义 stack 名时会误指向默认 stack 的 state（可能销毁错误的环境）
+- `undeploy.sh` 不再删除 ECR 仓库：仓库名不含 stack 名、为各环境共享，删除会导致其它环境拉不到镜像
+- 修复 `undeploy.sh` 的 `terraform init` 缺少 `-reconfigure`，切换 stack 时报 backend configuration changed
+- 修复部署摘要输出的 Master Key：改为从本 stack 的 state 精确解析 secret，避免同账号多环境读到别的环境的密钥
+- 其余原本硬编码、导致同区第二套环境创建失败的资源名（RDS 参数组、Redis 子网组、ECR pull-through 规则、CloudFormation tracking stack、Service Catalog AppRegistry 应用）改为按 stack 名区分
+
 ### v1.2.1
 - 升级默认 LiteLLM 版本至 v1.93.1
 - 新增 `ALERT_TYPES` 配置项：按告警类型过滤，用于降噪。留空则沿用 LiteLLM 默认（全部开启）

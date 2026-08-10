@@ -31,7 +31,9 @@ provider "aws" {
 }
 
 resource "aws_servicecatalogappregistry_application" "solution_application" {
-  name        = "${local.SolutionNameKeySatisfyingRestrictions}-${data.aws_region.current.name}-${data.aws_caller_identity.current.account_id}"
+  # One AppRegistry application per account+region, so a second stack in the same
+  # account/region needs its own name. Keep the historical name for the default stack.
+  name = var.name == "litellm-stack" ? "${local.SolutionNameKeySatisfyingRestrictions}-${data.aws_region.current.name}-${data.aws_caller_identity.current.account_id}" : "${local.SolutionNameKeySatisfyingRestrictions}-${data.aws_region.current.name}-${data.aws_caller_identity.current.account_id}-${var.name}"
   description = "Service Catalog application to track and manage all your resources for the solution ${local.common_labels.SolutionNameKey}"
 
   tags = {

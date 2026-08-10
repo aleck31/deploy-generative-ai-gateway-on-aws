@@ -49,7 +49,9 @@ resource "aws_db_subnet_group" "main" {
 }
 
 resource "aws_db_parameter_group" "example_pg" {
-  name   = "rds-postgres-parameter-group"
+  # Keep the historical name for the default stack so existing deployments are not
+  # forced to replace the parameter group (and reboot the DB); namespace it otherwise.
+  name   = var.name == "litellm-stack" ? "rds-postgres-parameter-group" : "${var.name}-rds-postgres-pg"
   # Update the family to match your PostgreSQL version
   family = "postgres15"
 

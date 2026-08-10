@@ -21,7 +21,9 @@ resource "aws_security_group" "redis_sg" {
 #############################################
 
 resource "aws_elasticache_subnet_group" "redis_subnet_group" {
-  name        = "litellm-redis-subnet-group"
+  # Historical name for the default stack: renaming a cache subnet group forces
+  # replacement, which would cascade to the Redis replication group.
+  name        = var.name == "litellm-stack" ? "litellm-redis-subnet-group" : "${var.name}-redis-subnet-group"
   description = "Subnet group for Redis cluster"
   subnet_ids  = local.chosen_subnet_ids
 }

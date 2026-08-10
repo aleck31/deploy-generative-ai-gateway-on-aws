@@ -1,28 +1,58 @@
 #!/bin/bash
 set -aeuo pipefail
 
+# Check for a newer release
+check_for_updates() {
+    git rev-parse --git-dir > /dev/null 2>&1 || return 0
+
+    local current latest remote_tags choice
+    current=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+    echo "Current version: ${current:-untagged}"
+
+    if ! remote_tags=$(git ls-remote --tags --refs origin 'v[0-9]*' 2>/dev/null); then
+        echo -e "\033[33m⚠  Could not reach origin, skipping the version check.\033[0m"
+        return 0
+    fi
+    latest=$(awk -F/ '{print $NF}' <<< "$remote_tags" | sort -V | tail -1)
+
+    # Nothing newer unless the highest of the two is the remote tag
+    [ -n "$latest" ] && [ "$latest" != "$current" ] || return 0
+    [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" = "$latest" ] || return 0
+
+    echo ""
+    echo -e "\033[33m⚠  New version available: $latest\033[0m"
+
+    # In non-interactive mode, upgrade is selected by default.
+    # -t 20 keeps an unattended tty (e.g. a wrapper script left running) from blocking forever.
+    if [ -t 0 ]; then
+        read -r -t 20 -p "Upgrade to $latest before deploying? (Y/n): " choice || choice=""
+        [[ "$choice" == [nN] ]] && { echo ""; return 0; }
+    fi
+    echo ""
+
+    # A failed upgrade must never block the deploy, so fall through on any problem
+    if [ -n "$(git status --porcelain)" ]; then
+        echo -e "\033[33m⚠  Working tree is dirty, deploying the current version.\033[0m"
+        echo -e "\033[33m   Commit or stash your changes, then rerun to upgrade.\033[0m"
+        echo ""
+        return 0
+    fi
+
+    if ! git pull --ff-only origin main; then
+        echo -e "\033[33m⚠  Upgrade failed, deploying the current version.\033[0m"
+        echo ""
+        return 0
+    fi
+    echo -e "\033[32m✓  Upgraded to $(git describe --tags --abbrev=0), restarting deploy.\033[0m"
+    echo ""
+    exec bash "$0" "$@"
+}
+check_for_updates "$@"
+
 # Preflight check
 if [ -f "scripts/preflight-check.sh" ]; then
     bash scripts/preflight-check.sh || exit 1
     echo ""
-fi
-
-# Check for updates
-if git rev-parse --git-dir > /dev/null 2>&1; then
-    CURRENT_TAG=$(git describe --tags --always 2>/dev/null || echo "unknown")
-    echo "Current version: $CURRENT_TAG"
-    git fetch origin --quiet 2>/dev/null || true
-    LOCAL=$(git rev-parse HEAD 2>/dev/null)
-    REMOTE=$(git rev-parse origin/main 2>/dev/null || echo "$LOCAL")
-    if [ "$LOCAL" != "$REMOTE" ]; then
-        LATEST_TAG=$(git describe --tags origin/main --always 2>/dev/null || echo "unknown")
-        echo ""
-        echo -e "\033[33m⚠  New version available: $LATEST_TAG\033[0m"
-        echo -e "\033[33m   Run 'git pull' to upgrade before deploying.\033[0m"
-        echo ""
-        read -p "Skip upgrade and continue deploying? (y/N): " choice
-        [[ "$choice" != "y" && "$choice" != "Y" ]] && exit 0
-    fi
 fi
 
 aws_region=$(aws ec2 describe-availability-zones --output text --query 'AvailabilityZones[0].[RegionName]')
@@ -61,8 +91,17 @@ done
 
 APP_NAME=litellm
 MIDDLEWARE_APP_NAME=middleware
+STACK_NAME="${STACK_NAME:-litellm-stack}"
 LOG_BUCKET_STACK_NAME="log-bucket-stack"
-MAIN_STACK_NAME="litellm-stack"
+MAIN_STACK_NAME="${STACK_NAME}"
+# Keep the historical state keys for the default stack name so existing
+# deployments are untouched; namespace them for any other stack name.
+if [ "$STACK_NAME" = "litellm-stack" ]; then
+    STATE_KEY_PREFIX=""
+else
+    STATE_KEY_PREFIX="${STACK_NAME}/"
+    LOG_BUCKET_STACK_NAME="${STACK_NAME}-log-bucket"
+fi
 TRACKING_STACK_NAME="tracking-stack"
 # Load environment variables from .env file
 source .env
@@ -240,7 +279,7 @@ export TF_VAR_name=$LOG_BUCKET_STACK_NAME
 
 cat > backend.hcl << EOF
 bucket  = "${TERRAFORM_S3_BUCKET_NAME}"
-key     = "terraform-log-bucket.tfstate"
+key     = "${STATE_KEY_PREFIX}terraform-log-bucket.tfstate"
 region  = "${aws_region}"
 encrypt = true
 EOF
@@ -399,7 +438,7 @@ fi
 
 cat > backend.hcl << EOF
 bucket  = "${TERRAFORM_S3_BUCKET_NAME}"
-key     = "terraform-unified.tfstate"
+key     = "${STATE_KEY_PREFIX}terraform-unified.tfstate"
 region  = "${aws_region}"
 encrypt = true
 EOF
@@ -468,9 +507,11 @@ if [ $? -eq 0 ]; then
     echo "========================================="
     echo "  Deployment Summary"
     echo "========================================="
-    MASTER_SECRET=$(cd litellm-terraform-stack && terraform output -raw LitellmMasterSaltSecretArn 2>/dev/null || true)
+    # Resolve this stack's master/salt secret from its own Terraform state, so that
+    # several stacks in one account/region don't read each other's secret.
+    MASTER_SECRET=$(terraform state show 'module.base.aws_secretsmanager_secret.litellm_master_salt' 2>/dev/null | awk -F'"' '/^[[:space:]]*arn[[:space:]]*=/{print $2; exit}')
     if [ -z "$MASTER_SECRET" ]; then
-        # Fallback: match by name (may be ambiguous if several stacks share an account/region)
+        # Fallback: match by name (ambiguous if several stacks share an account/region)
         MASTER_SECRET=$(aws secretsmanager list-secrets --query "SecretList[?contains(Name,'MasterSalt')].Name" --output text | awk '{print $1}')
     fi
     if [ -n "$MASTER_SECRET" ]; then
