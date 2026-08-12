@@ -29,6 +29,7 @@ resource "aws_ecs_task_definition" "litellm" {
     "name": "LiteLLMContainer",
     "image": "${var.ecr_litellm_repository_url}:${var.litellm_version}",
     "essential": true,
+    "command": ["--port", "4000", "--use_v2_migration_resolver"],
     "logConfiguration": {
       "logDriver": "awslogs",
       "options": {

@@ -4,6 +4,13 @@
 
 ## Changelog
 
+### v1.2.3
+- 修复 `update-litellm-config.sh` 静默关闭 S3 请求日志：它缺少 `deploy.sh` 里注入日志桶名的步骤，`s3_bucket_name` 退回占位值 `null`，请求仍返回 200 但明细永久丢失。现补上注入，取不到桶名则报错退出
+- 升级默认 LiteLLM 版本至 v1.96.2：LiteLLM 仅支持最近 4 个 MINOR 线（当前 1.96.x–1.93.x），原默认 v1.93.1 已在窗口边缘。README 版本策略章节同步更新
+- LiteLLM 容器默认启用 `--use_v2_migration_resolver`：跳过 v1 的 diff-and-force 恢复路径（滚动发布时多个新任务并发迁移会导致 schema 抖动），且迁移失败改为明确退出而非静默带病启动
+- `generate-config.py` 清理 `litellm_params` 空值：`timeout: ""` 会让 SDK 原生 passthrough 报 `ValueError: could not convert string to float: ''`（v1.95.1–v1.96.2 均未修复）；未解析的 `os.environ/` 占位符保留不动
+- Dockerfile 移除 `LITELLM_VERSION` 默认值：版本号只以 `.env` 为准，避免两处定义不一致时静默构建出错误版本
+
 ### v1.2.2
 - 新增 `STACK_NAME` 配置项：自定义所有资源的名称前缀（默认 `litellm-stack`），可在同一账号/区域内并行部署多套独立环境（dev/staging/prod，或蓝绿升级）
   - 非默认值时 Terraform state key 自动加命名空间，同一 state 桶内互不覆盖
@@ -134,13 +141,21 @@ vi config/models.yaml
 
 ### LiteLLM Version Policy
 
-Default: `v1.93.1`. LiteLLM adopts [SemVer](https://semver.org/) since v1.84.0:
+Default: `v1.96.2`. Set `LITELLM_VERSION` in `.env` — changing it requires a full `./deploy.sh` (the image is rebuilt, so `--skip-build` won't pick it up).
 
-- **MINOR** (v1.93.0 → v1.94.0): weekly release, includes new features
-- **PATCH** (v1.93.0 → v1.93.1): hotfix only, no new features
-- New features (e.g. GPT-5 on Bedrock) only land in the latest MINOR, not backported
+Since v1.84.0 LiteLLM follows SemVer (MINOR = weekly stable, PATCH = hotfix) and [supports only the four most recent MINOR lines](https://docs.litellm.ai/blog/version-support), rolling forward weekly — about a month of coverage per line.
 
-See [LiteLLM versioning blog](https://docs.litellm.ai/blog/cleaner-release-versions) for details.
+| Supported | End of life |
+|-----------|-------------|
+| `1.96.x` `1.95.x` `1.94.x` `1.93.x` | `1.92.x` and earlier |
+
+Pin a supported line, take its patches, and move up before it ages out. `main-stable` is deprecated and `:latest` tracks the newest stable, but pin an explicit version in production.
+
+Check a tag on **ghcr.io**, not GitHub releases — images ship ahead of (and sometimes without) a release:
+
+```bash
+docker manifest inspect ghcr.io/berriai/litellm:v1.96.2 >/dev/null 2>&1 && echo exists
+```
 
 ## API Endpoints
 

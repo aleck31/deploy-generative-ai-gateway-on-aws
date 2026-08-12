@@ -110,16 +110,43 @@ if _alert_sinks:
         # Multiple destinations: fan out per alert type to all sinks.
         gs['alert_to_webhook_url'] = {t: list(_alert_sinks) for t in _ALERT_TYPES}
 
+def strip_empty_params(params):
+    """Drop keys whose value carries no configuration (None / empty / whitespace-only).
+
+    LiteLLM guards several config paths with `is not None` only, so an empty string
+    slips through to float()/int() and raises at request time. Example: a model with
+    `timeout: ""` crashes SDK-native passthrough (e.g. Bedrock /converse) with
+    `ValueError: could not convert string to float: ''`
+    (litellm/passthrough/timeout_utils.py, still present in v1.95.1-v1.96.2).
+
+    Unresolved `os.environ/...` placeholders are deliberately kept: the deploy host
+    may not hold the secret, while the container resolves it at runtime.
+    """
+    dropped = []
+    for k, v in list(params.items()):
+        if v is None or (isinstance(v, str) and not v.strip()):
+            params.pop(k)
+            dropped.append(k)
+    return dropped
+
+
 with open(output_path, 'w') as f:
     # Resolve os.environ/ placeholders in model params
+    _dropped = []
     for m in model_list:
-        params = m.get('litellm_params', {})
+        params = m.get('litellm_params') or {}
         for k, v in list(params.items()):
             if isinstance(v, str) and v.startswith('os.environ/'):
                 env_name = v[len('os.environ/'):]
                 env_val = os.environ.get(env_name, '')
                 if env_val:
                     params[k] = env_val
+        # Sanitize after resolution so a placeholder resolving to blank is caught too
+        for k in strip_empty_params(params):
+            _dropped.append(f"{m.get('model_name', '?')}.{k}")
     yaml.dump(config, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+
+if _dropped:
+    print(f"Dropped {len(_dropped)} empty litellm_params value(s): {', '.join(_dropped)}")
 
 print(f"Generated {output_path}: {len(model_list)} models, region={region}")

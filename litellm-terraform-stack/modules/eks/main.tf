@@ -106,6 +106,7 @@ resource "kubernetes_deployment" "litellm" {
           name              = "litellm-container"
           image             = "${var.ecr_litellm_repository_url}:${var.litellm_version}"
           image_pull_policy = "Always"
+          args              = ["--port", "4000", "--use_v2_migration_resolver"]
 
           port {
             container_port = 4000
