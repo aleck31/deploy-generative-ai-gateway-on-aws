@@ -117,6 +117,16 @@ def setup_database():
             print(f"DATABASE_MIDDLEWARE_URL environment variable not set")
             raise ValueError("DATABASE_MIDDLEWARE_URL environment variable not set")
 
+        # Pin the DBAPI driver explicitly. A bare `postgresql://` URL lets SQLAlchemy
+        # pick the default driver, and that default changed in SQLAlchemy 2.1 from
+        # psycopg2 to psycopg (v3) — which this image doesn't ship, so the container
+        # crash-looped on ModuleNotFoundError. Being explicit makes the engine work
+        # the same way regardless of the installed SQLAlchemy version.
+        if database_url.startswith("postgresql://"):
+            database_url = database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+        elif database_url.startswith("postgres://"):
+            database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
+
         # Parse the URL to get base connection to postgres database
         url_parts = database_url.rsplit("/", 1)
         base_url = f"{url_parts[0]}/postgres"

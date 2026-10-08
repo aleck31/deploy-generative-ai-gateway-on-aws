@@ -4,6 +4,16 @@
 
 ## Changelog
 
+### v1.3.0
+- 升级默认 LiteLLM 版本至 v1.104.1：原默认 v1.96.2 已随支持窗口滚动而 EOL（当前支持 1.104.x–1.101.x）
+- **区分 mantle 与 runtime 两个推理端点**：GPT 与 Grok 在 Bedrock 上两端能力不同，现成对列出（6 条 runtime + 6 条 mantle），取舍写入 `model_info.description`（`GET /model/info` 可见），由调用方按场景自选
+  - runtime：调用日志、Guardrails、KB/Agents、CRIS 跨区与 Global 低价；无 server-side 托管工具；必须带 `global.` 等 CRIS 前缀
+  - mantle：server-side 托管工具（含 web search）、stateful 会话；无调用日志、无 Guardrails、无 CRIS（区域钉在 `api_base`）
+  - ⚠️ 向 runtime 传 `web_search` **不报错而是被静默丢弃**，模型用训练数据作答且无提示（同 prompt 实测：mantle 2 次检索 / runtime 0 次）
+- 更新模型列表（45 → 44）：新增 Claude Opus / Sonnet / Haiku 5.5、Fable 5.1（各含 `cc-` Invoke 变体）、GPT-6 四档、Grok 4.7 / 4.6、GLM 5.3、Kimi K3，均以 Bedrock model catalog 核对
+- 镜像构建改为 **multi-arch manifest**（`linux/amd64` + `linux/arm64`，`docker buildx --push`）：同一 tag 两种架构通用，构建不再与 `CPU_ARCHITECTURE` 耦合，跨架构构建机不会再以 `exec format error` 失败；`PLATFORMS=linux/arm64` 可只构单架构加速
+- 修复 middleware 崩溃循环：`requirements.txt` 精确钉版本，避免重建拉到 SQLAlchemy 2.1（`postgresql://` 默认驱动改为 psycopg v3）导致 `ModuleNotFoundError: psycopg`。`app.py` 显式指定 `postgresql+psycopg2://`
+
 ### v1.2.3
 - 修复 `update-litellm-config.sh` 静默关闭 S3 请求日志：它缺少 `deploy.sh` 里注入日志桶名的步骤，`s3_bucket_name` 退回占位值 `null`，请求仍返回 200 但明细永久丢失。现补上注入，取不到桶名则报错退出
 - 升级默认 LiteLLM 版本至 v1.96.2：LiteLLM 仅支持最近 4 个 MINOR 线（当前 1.96.x–1.93.x），原默认 v1.93.1 已在窗口边缘。README 版本策略章节同步更新
@@ -141,20 +151,20 @@ vi config/models.yaml
 
 ### LiteLLM Version Policy
 
-Default: `v1.96.2`. Set `LITELLM_VERSION` in `.env` — changing it requires a full `./deploy.sh` (the image is rebuilt, so `--skip-build` won't pick it up).
+Default: `v1.104.1`. Set `LITELLM_VERSION` in `.env` — changing it requires a full `./deploy.sh` (the image is rebuilt, so `--skip-build` won't pick it up).
 
 Since v1.84.0 LiteLLM follows SemVer (MINOR = weekly stable, PATCH = hotfix) and [supports only the four most recent MINOR lines](https://docs.litellm.ai/blog/version-support), rolling forward weekly — about a month of coverage per line.
 
 | Supported | End of life |
 |-----------|-------------|
-| `1.96.x` `1.95.x` `1.94.x` `1.93.x` | `1.92.x` and earlier |
+| `1.104.x` `1.103.x` `1.102.x` `1.101.x` | `1.100.x` and earlier |
 
 Pin a supported line, take its patches, and move up before it ages out. `main-stable` is deprecated and `:latest` tracks the newest stable, but pin an explicit version in production.
 
 Check a tag on **ghcr.io**, not GitHub releases — images ship ahead of (and sometimes without) a release:
 
 ```bash
-docker manifest inspect ghcr.io/berriai/litellm:v1.96.2 >/dev/null 2>&1 && echo exists
+docker manifest inspect ghcr.io/berriai/litellm:v1.104.1 >/dev/null 2>&1 && echo exists
 ```
 
 ## API Endpoints

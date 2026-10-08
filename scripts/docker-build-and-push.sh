@@ -64,23 +64,43 @@ fi
 
 echo $ARCH
 
-case $ARCH in
-    "x86")
-        DOCKER_ARCH="linux/amd64"
-        ;;
-    "arm")
-        DOCKER_ARCH="linux/arm64"
-        ;;
-    *)
-        echo "Unsupported architecture: $ARCH"
-        exit 1
-        ;;
-esac
+# Build a multi-arch manifest instead of a single-arch image.
+# Why: the image used to be built only for the architecture named by CPU_ARCHITECTURE,
+# so a build host of a different arch needed QEMU/binfmt registered or the build died
+# with "exec format error". A multi-arch manifest removes that coupling entirely —
+# the same tag runs on x86_64 and arm64 tasks, and ECS/EKS pulls the matching variant.
+# Override PLATFORMS to build fewer arches (e.g. PLATFORMS=linux/arm64) for a faster build.
+PLATFORMS="${PLATFORMS:-linux/amd64,linux/arm64}"
+echo "Platforms: $PLATFORMS"
 
-echo $DOCKER_ARCH
+# Multi-platform builds need the docker-container driver; the default "docker" driver
+# can only produce a single arch. Reuse the builder across runs if it already exists.
+BUILDER_NAME="litellm-multiarch"
+if ! docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1; then
+    echo "Creating buildx builder $BUILDER_NAME"
+    docker buildx create --name "$BUILDER_NAME" --driver docker-container --bootstrap
+fi
 
+# Cross-arch stages still need QEMU for any RUN instruction. Registering is idempotent
+# and cheap; without it a foreign-arch build fails with "exec format error".
+if [ -z "${SKIP_BINFMT:-}" ]; then
+    docker run --privileged --rm tonistiigi/binfmt --install all >/dev/null 2>&1 || \
+        echo "WARNING: could not register QEMU binfmt handlers; a cross-arch build may fail"
+fi
+
+ECR_IMAGE="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$APP_NAME:${LITELLM_VERSION}"
 aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-docker build --platform $DOCKER_ARCH --build-arg LITELLM_VERSION=${LITELLM_VERSION} -t $APP_NAME\:${LITELLM_VERSION} .
-echo "Tagging image with ${APP_NAME}:${LITELLM_VERSION}"
-docker tag $APP_NAME\:${LITELLM_VERSION} $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$APP_NAME\:${LITELLM_VERSION}
-docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$APP_NAME\:${LITELLM_VERSION}
+
+# --push is required: a multi-arch result cannot be loaded into the local docker image
+# store, so build and push are a single step (no separate docker tag/push).
+echo "Building and pushing $ECR_IMAGE for $PLATFORMS"
+docker buildx build \
+    --builder "$BUILDER_NAME" \
+    --platform "$PLATFORMS" \
+    --build-arg LITELLM_VERSION=${LITELLM_VERSION} \
+    -t "$ECR_IMAGE" \
+    --push .
+
+echo "Pushed $ECR_IMAGE"
+docker buildx imagetools inspect "$ECR_IMAGE" --format '{{range .Manifest.Manifests}}  {{.Platform.OS}}/{{.Platform.Architecture}}
+{{end}}' 2>/dev/null || true

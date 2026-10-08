@@ -35,22 +35,34 @@ else
 fi
 
 echo $ARCH
-case $ARCH in
-    "x86")
-        DOCKER_ARCH="linux/amd64"
-        ;;
-    "arm")
-        DOCKER_ARCH="linux/arm64"
-        ;;
-    *)
-        echo "Unsupported architecture: $ARCH"
-        exit 1
-        ;;
-esac
 
-echo $DOCKER_ARCH
+# Multi-arch manifest — see scripts/docker-build-and-push.sh for the rationale.
+# Note this image has RUN steps (pip install), so the foreign architecture is built
+# under QEMU and is noticeably slower than the native one.
+PLATFORMS="${PLATFORMS:-linux/amd64,linux/arm64}"
+echo "Platforms: $PLATFORMS"
 
+BUILDER_NAME="litellm-multiarch"
+if ! docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1; then
+    echo "Creating buildx builder $BUILDER_NAME"
+    docker buildx create --name "$BUILDER_NAME" --driver docker-container --bootstrap
+fi
+
+if [ -z "${SKIP_BINFMT:-}" ]; then
+    docker run --privileged --rm tonistiigi/binfmt --install all >/dev/null 2>&1 || \
+        echo "WARNING: could not register QEMU binfmt handlers; a cross-arch build may fail"
+fi
+
+ECR_IMAGE="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$APP_NAME:latest"
 aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
-docker build --platform $DOCKER_ARCH -t $APP_NAME .
-docker tag $APP_NAME\:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$APP_NAME\:latest
-docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$APP_NAME\:latest
+
+echo "Building and pushing $ECR_IMAGE for $PLATFORMS"
+docker buildx build \
+    --builder "$BUILDER_NAME" \
+    --platform "$PLATFORMS" \
+    -t "$ECR_IMAGE" \
+    --push .
+
+echo "Pushed $ECR_IMAGE"
+docker buildx imagetools inspect "$ECR_IMAGE" --format '{{range .Manifest.Manifests}}  {{.Platform.OS}}/{{.Platform.Architecture}}
+{{end}}' 2>/dev/null || true

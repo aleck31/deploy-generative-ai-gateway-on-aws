@@ -15,10 +15,27 @@
 #          model: bedrock/<id>
 #          ...any litellm param...
 
+# Claude 5 (Bedrock Converse) — max_tokens set because Bedrock defaults to 4096; a client's own value still wins
+- model_name: claude-opus-5-5
+  litellm_params:
+    model: bedrock/global.anthropic.claude-opus-5-5
+    max_tokens: 32768
 
-# Claude 5 (Bedrock Converse)
-# Bedrock's implicit default is 4096 — too small for these models,
-# Set a DEFAULT max_tokens here (a client that sends its own max_tokens still wins)
+- model_name: claude-sonnet-5-5
+  litellm_params:
+    model: bedrock/global.anthropic.claude-sonnet-5-5
+    max_tokens: 32768
+
+- model_name: claude-fable-5-1
+  litellm_params:
+    model: bedrock/global.anthropic.claude-fable-5-1
+    max_tokens: 32768
+
+- model_name: claude-haiku-5-5
+  litellm_params:
+    model: bedrock/global.anthropic.claude-haiku-5-5
+    max_tokens: 32768
+
 - model_name: claude-fable-5
   litellm_params:
     model: bedrock/global.anthropic.claude-fable-5
@@ -35,6 +52,26 @@
     max_tokens: 32768
 
 # Claude 5 (Bedrock Invoke) - for Claude Code
+- model_name: cc-claude-opus-5-5
+  litellm_params:
+    model: bedrock/invoke/global.anthropic.claude-opus-5-5
+    max_tokens: 32768
+
+- model_name: cc-claude-sonnet-5-5
+  litellm_params:
+    model: bedrock/invoke/global.anthropic.claude-sonnet-5-5
+    max_tokens: 32768
+
+- model_name: cc-claude-fable-5-1
+  litellm_params:
+    model: bedrock/invoke/global.anthropic.claude-fable-5-1
+    max_tokens: 32768
+
+- model_name: cc-claude-haiku-5-5
+  litellm_params:
+    model: bedrock/invoke/global.anthropic.claude-haiku-5-5
+    max_tokens: 32768
+
 - model_name: cc-claude-fable-5
   litellm_params:
     model: bedrock/invoke/global.anthropic.claude-fable-5
@@ -50,100 +87,122 @@
     model: bedrock/invoke/global.anthropic.claude-sonnet-5
     max_tokens: 32768
 
-# GPT-5 / GPT-5.6 (Bedrock Mantle — Responses API only, no Converse/Invoke)
-# Tiers: sol = flagship, terra = balanced, luna = fast/low-cost.
-# Note: Do not send max_tokens (use max_output_tokens); temperature/top_p only work with reasoning effort=none.
-- model_name: gpt-5.6-sol
+# OpenAI GPT / xAI Grok — same model on two endpoints; see each description.
+- model_name: gpt-6-astra
   litellm_params:
-    model: bedrock_mantle/openai.gpt-5.6-sol
+    model: bedrock/global.openai.gpt-6-astra
+  model_info:
+    endpoint: runtime
+    description: "Top-end GPT. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — use gpt-6-astra-mantle. Prefer max_output_tokens over max_tokens."
+
+- model_name: gpt-6-astra-mantle
+  litellm_params:
+    model: bedrock_mantle/openai.gpt-6-astra
+    api_base: https://bedrock-mantle.us-west-2.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Top-end GPT. mantle (us-west-2): web search and other server-side tools, stateful sessions. No invocation logs or Guardrails."
+
+- model_name: gpt-6.1-sol
+  litellm_params:
+    model: bedrock/global.openai.gpt-6.1-sol
+  model_info:
+    endpoint: runtime
+    description: "Flagship GPT (newest Sol). runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — use gpt-6.1-sol-mantle."
+
+- model_name: gpt-6.1-sol-mantle
+  litellm_params:
+    model: bedrock_mantle/openai.gpt-6.1-sol
     api_base: https://bedrock-mantle.us-east-1.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Flagship GPT (newest Sol). mantle (us-east-1): web search and other server-side tools. No invocation logs or Guardrails."
 
-- model_name: gpt-5.6-terra
+- model_name: gpt-6-sol
   litellm_params:
-    model: bedrock_mantle/openai.gpt-5.6-terra
+    model: bedrock/global.openai.gpt-6-sol
+  model_info:
+    endpoint: runtime
+    description: "Flagship GPT, 1/5 the price of Astra. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — use gpt-6-sol-mantle."
+
+- model_name: gpt-6-sol-mantle
+  litellm_params:
+    model: bedrock_mantle/openai.gpt-6-sol
     api_base: https://bedrock-mantle.us-east-1.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Flagship GPT, 1/5 the price of Astra. mantle (us-east-1): web search and other server-side tools. No invocation logs or Guardrails."
 
-- model_name: gpt-5.6-luna
+- model_name: gpt-6-luna
   litellm_params:
-    model: bedrock_mantle/openai.gpt-5.6-luna
+    model: bedrock/global.openai.gpt-6-luna
+  model_info:
+    endpoint: runtime
+    description: "Cheapest frontier GPT, high throughput, supports structured outputs. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — use gpt-6-luna-mantle."
+
+- model_name: gpt-6-luna-mantle
+  litellm_params:
+    model: bedrock_mantle/openai.gpt-6-luna
     api_base: https://bedrock-mantle.us-east-1.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Cheapest frontier GPT, high throughput. mantle (us-east-1): web search and other server-side tools. No invocation logs or Guardrails."
 
-- model_name: gpt-5.5-responses
+- model_name: grok-4.7
   litellm_params:
-    model: bedrock_mantle/openai.gpt-5.5
-    api_base: https://bedrock-mantle.us-east-2.api.aws/openai/v1
+    model: bedrock/global.xai.grok-4.7
+  model_info:
+    endpoint: runtime
+    description: "Newest Grok, reasoning-first, supports Flex tier (~half price). runtime only — xAI ships no mantle endpoint for 4.7, so web search is unavailable."
 
-- model_name: gpt-5.4-responses
+- model_name: grok-4.6
   litellm_params:
-    model: bedrock_mantle/openai.gpt-5.4
-    api_base: https://bedrock-mantle.us-east-2.api.aws/openai/v1
+    model: bedrock/global.xai.grok-4.6
+  model_info:
+    endpoint: runtime
+    description: "Grok 4.6, same price as 4.7. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — use grok-4.6-mantle."
 
-# Grok (Bedrock Mantle) : does NOT accept max_tokens (reasoning model)
+- model_name: grok-4.6-mantle
+  litellm_params:
+    model: bedrock_mantle/xai.grok-4.6
+    api_base: https://bedrock-mantle.us-west-2.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Grok 4.6. mantle (us-west-2): server-side tools incl. web search. No invocation logs or Guardrails."
+
 - model_name: grok-4.3
   litellm_params:
     model: bedrock_mantle/xai.grok-4.3
-    api_base: https://bedrock-mantle.us-east-1.api.aws/openai/v1
+    api_base: https://bedrock-mantle.us-west-2.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Cheapest Grok on Bedrock. mantle-only (no runtime profile exists), so no invocation logs or Guardrails. Reasoning model — leave max_tokens unset or generous."
 
 # Claude 4.x (Bedrock Converse)
 - name: claude-opus-4-8
   id: global.anthropic.claude-opus-4-8
 
-- name: claude-opus-4-7
-  id: global.anthropic.claude-opus-4-7
-
-- name: claude-opus-4-6
-  id: global.anthropic.claude-opus-4-6-v1
-
 - name: claude-sonnet-4-6
   id: global.anthropic.claude-sonnet-4-6
-
-- name: claude-sonnet-4-5
-  id: global.anthropic.claude-sonnet-4-5-20250929-v1:0
-
-- name: claude-haiku-4-5
-  id: global.anthropic.claude-haiku-4-5-20251001-v1:0
 
 # Claude 4.x (Bedrock Invoke) - for Claude Code
 - name: cc-claude-opus-4-8
   id: global.anthropic.claude-opus-4-8
   api_route: bedrock/invoke
 
-- name: cc-claude-opus-4-7
-  id: global.anthropic.claude-opus-4-7
-  api_route: bedrock/invoke
-
-- name: cc-claude-opus-4-6
-  id: global.anthropic.claude-opus-4-6-v1
-  api_route: bedrock/invoke
-
 - name: cc-claude-sonnet-4-6
   id: global.anthropic.claude-sonnet-4-6
   api_route: bedrock/invoke
 
-- name: cc-claude-sonnet-4-5
-  id: global.anthropic.claude-sonnet-4-5-20250929-v1:0
-  api_route: bedrock/invoke
-
-- name: cc-claude-haiku-4-5
-  id: global.anthropic.claude-haiku-4-5-20251001-v1:0
-  api_route: bedrock/invoke
-
 # Amazon Nova
-- name: nova-pro
-  id: us.amazon.nova-pro-v1:0
 
 - name: nova-2-lite
   id: global.amazon.nova-2-lite-v1:0
 
 # Qwen
-- name: qwen3-235b
-  id: qwen.qwen3-235b-a22b-2507-v1:0
 
 - name: qwen3-next-80b
   id: qwen.qwen3-next-80b-a3b
-
-- name: qwen3-32b
-  id: qwen.qwen3-32b-v1:0
 
 - name: qwen3-vl-235b
   id: qwen.qwen3-vl-235b-a22b
@@ -152,34 +211,31 @@
 - name: deepseek-v3
   id: deepseek.v3.2
 
-- name: deepseek-r1
-  id: us.deepseek.r1-v1:0
-
 # GLM
+- model_name: glm-5.3
+  litellm_params:
+    model: bedrock/global.zai.glm-5.3
+
 - name: glm-5
   id: zai.glm-5
 
-- name: glm-4.7
-  id: zai.glm-4.7
-
-- name: glm-4.7-flash
-  id: zai.glm-4.7-flash
-
-# GPT-OSS
+# Other OSS models
 - name: gpt-oss-120b
   id: openai.gpt-oss-120b-1:0
 
 - name: gpt-oss-20b
   id: openai.gpt-oss-20b-1:0
 
-# Other OSS
 - name: gemma-4
   id: google.gemma-4-26b-a4b
   api_route: bedrock_mantle
   api_base: https://bedrock-mantle.us-west-2.api.aws/openai/v1
 
-- name: kimi-k2.5
-  id: moonshotai.kimi-k2.5
+- model_name: kimi-k3
+  litellm_params:
+    model: bedrock/global.moonshotai.kimi-k3
+  model_info:
+    description: "Reasoning model — a small max_tokens is consumed by reasoning and returns empty content with finish_reason=length. Leave it unset or generous."
 
 - name: minimax-m2.5
   id: minimax.minimax-m2.5
@@ -194,8 +250,3 @@
 - name: embed-v4
   id: us.cohere.embed-v4:0
 
-- name: embed-english-v3
-  id: cohere.embed-english-v3
-
-- name: embed-multilingual-v3
-  id: cohere.embed-multilingual-v3
