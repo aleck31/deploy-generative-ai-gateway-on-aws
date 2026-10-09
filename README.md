@@ -91,6 +91,7 @@
 - [Architecture](#architecture)
 - [How to Deploy](#how-to-deploy)
 - [API Endpoints](#api-endpoints)
+- [AWS MAP 2.0 Tagging](#aws-map-20-tagging)
 - [Distribution Options](#distribution-options)
 - [AWS Services in this Guidance](#aws-services-in-this-Guidance)
 - [Cost](#cost)
@@ -208,6 +209,10 @@ When both `SLACK_WEBHOOK_URL` and `LARK_WEBHOOK_URL` are set, alerts fan out to 
 **How Lark works:** LiteLLM has no native Lark channel (Lark isn't Slack-compatible). The middleware exposes an internal endpoint (`/webhook/slack-to-lark`, module `middleware/lark_alerting.py`) that receives LiteLLM's Slack-format alerts, translates them into Lark interactive cards, and forwards them to `LARK_WEBHOOK_URL` (signing them if `LARK_WEBHOOK_SECRET` is set). This mirrors how LiteLLM officially integrates Discord/Teams via Slack-compatible webhooks. The endpoint is internal-only (localhost between containers) and is not exposed via the ALB/ingress.
 
 **Lark bot security:** signature verification is recommended (set `LARK_WEBHOOK_SECRET`); IP allowlisting is not recommended (the middleware egresses via the NAT gateway EIP); custom keywords may not match interactive cards reliably.
+
+## AWS MAP 2.0 Tagging
+
+The gateway does not apply MAP tags itself. To have Bedrock usage through the gateway counted toward MAP, configure your own tagged IAM role (runtime) and tagged bedrock-mantle projects (mantle) into LiteLLM — see [docs/map-tagging.md](docs/map-tagging.md).
 
 ## Distribution Options
 
