@@ -34,7 +34,7 @@ encrypt = true
 EOF
 echo "Generated backend.hcl configuration"
 
-terraform init -backend-config=backend.hcl
+terraform init -backend-config=backend.hcl -reconfigure
 
 export TF_VAR_vpc_id=$VPC_ID
 export TF_VAR_key_pair_name=$EC2_KEY_PAIR_NAME

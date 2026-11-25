@@ -8,6 +8,7 @@
 - 升级默认 LiteLLM 版本至 v1.110.4：原默认 v1.104.1 所在的 1.104.x 已移出支持窗口（当前支持 1.111.x–1.108.x）
 - 更新模型列表（44 → 50）：新增 Claude Fable 5.2（含 `cc-` Invoke 变体）、GPT-6.2 Astra / Sol（runtime）、GPT-6.1 Terra（runtime + mantle）、Kimi K3.1，均以 Bedrock model catalog 核对并在 demo 实测
 - GLM 5.3 与 Kimi K3.1 默认走 Flex 档：条目改名为 `glm-5.3-flex` / `kimi-k3.1-flex` 并设 `service_tier: flex`（半价，standard 配额为 0 的账号也能调用；flex 可能排队，客户端读超时建议约 3 分钟），客户端传 `service_tier: "default"` 可切回 Standard。原 `glm-5.3`、`kimi-k3` 条目移除
+- 修复 `deploy.sh` 在升级 Terraform CLI 或切换 `STACK_NAME` 后报 `Backend configuration changed` 退出：`terraform init` 改为 `-reconfigure`（`backend.hcl` 每次由 `.env` 重新生成，state 在 S3，无需迁移），与 `undeploy.sh` 一致；`create-ec2-to-access-private-load-balancer.sh` 同步修改
 
 ### v1.3.0
 - 升级默认 LiteLLM 版本至 v1.104.1：原默认 v1.96.2 已随支持窗口滚动而 EOL（当前支持 1.104.x–1.101.x）
