@@ -26,6 +26,11 @@
     model: bedrock/global.anthropic.claude-sonnet-5-5
     max_tokens: 32768
 
+- model_name: claude-fable-5-2
+  litellm_params:
+    model: bedrock/global.anthropic.claude-fable-5-2
+    max_tokens: 32768
+
 - model_name: claude-fable-5-1
   litellm_params:
     model: bedrock/global.anthropic.claude-fable-5-1
@@ -62,6 +67,11 @@
     model: bedrock/invoke/global.anthropic.claude-sonnet-5-5
     max_tokens: 32768
 
+- model_name: cc-claude-fable-5-2
+  litellm_params:
+    model: bedrock/invoke/global.anthropic.claude-fable-5-2
+    max_tokens: 32768
+
 - model_name: cc-claude-fable-5-1
   litellm_params:
     model: bedrock/invoke/global.anthropic.claude-fable-5-1
@@ -88,6 +98,13 @@
     max_tokens: 32768
 
 # OpenAI GPT / xAI Grok — same model on two endpoints; see each description.
+- model_name: gpt-6.2-astra
+  litellm_params:
+    model: bedrock/global.openai.gpt-6.2-astra
+  model_info:
+    endpoint: runtime
+    description: "Newest top-end GPT, 20% cheaper than gpt-6-astra. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — for web search use gpt-6-astra-mantle. Prefer max_output_tokens over max_tokens."
+
 - model_name: gpt-6-astra
   litellm_params:
     model: bedrock/global.openai.gpt-6-astra
@@ -102,6 +119,13 @@
   model_info:
     endpoint: mantle
     description: "Top-end GPT. mantle (us-west-2): web search and other server-side tools, stateful sessions. No invocation logs or Guardrails."
+
+- model_name: gpt-6.2-sol
+  litellm_params:
+    model: bedrock/global.openai.gpt-6.2-sol
+  model_info:
+    endpoint: runtime
+    description: "Newest Sol, same price as gpt-6.1-sol. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — for web search use gpt-6.1-sol-mantle."
 
 - model_name: gpt-6.1-sol
   litellm_params:
@@ -132,6 +156,21 @@
   model_info:
     endpoint: mantle
     description: "Flagship GPT, 1/5 the price of Astra. mantle (us-east-1): web search and other server-side tools. No invocation logs or Guardrails."
+
+- model_name: gpt-6.1-terra
+  litellm_params:
+    model: bedrock/global.openai.gpt-6.1-terra
+  model_info:
+    endpoint: runtime
+    description: "Balanced GPT, half the price of Sol. runtime: invocation logs, Guardrails, Global pricing. web_search is silently ignored here — use gpt-6.1-terra-mantle."
+
+- model_name: gpt-6.1-terra-mantle
+  litellm_params:
+    model: bedrock_mantle/openai.gpt-6.1-terra
+    api_base: https://bedrock-mantle.us-east-1.api.aws/openai/v1
+  model_info:
+    endpoint: mantle
+    description: "Balanced GPT, half the price of Sol. mantle (us-east-1): web search and other server-side tools. No invocation logs or Guardrails."
 
 - model_name: gpt-6-luna
   litellm_params:
@@ -212,9 +251,12 @@
   id: deepseek.v3.2
 
 # GLM
-- model_name: glm-5.3
+- model_name: glm-5.3-flex
   litellm_params:
     model: bedrock/global.zai.glm-5.3
+    service_tier: flex
+  model_info:
+    description: "Runs on the Flex tier (half price, lower priority, may queue): set client read timeouts to ~3 min and retry 503s. Pass service_tier=default for Standard tier. reasoning_effort does not accept none."
 
 - name: glm-5
   id: zai.glm-5
@@ -231,11 +273,12 @@
   api_route: bedrock_mantle
   api_base: https://bedrock-mantle.us-west-2.api.aws/openai/v1
 
-- model_name: kimi-k3
+- model_name: kimi-k3.1-flex
   litellm_params:
-    model: bedrock/global.moonshotai.kimi-k3
+    model: bedrock/global.moonshotai.kimi-k3.1
+    service_tier: flex
   model_info:
-    description: "Reasoning model — a small max_tokens is consumed by reasoning and returns empty content with finish_reason=length. Leave it unset or generous."
+    description: "Runs on the Flex tier (half price, lower priority, may queue): set client read timeouts to ~3 min and retry 503s. Pass service_tier=default for Standard tier. Reasoning model — a small max_tokens is consumed by reasoning and returns empty content with finish_reason=length. Leave it unset or generous."
 
 - name: minimax-m2.5
   id: minimax.minimax-m2.5

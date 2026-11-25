@@ -78,7 +78,7 @@ project 是**区域资源**，只能在创建它的区域使用。按 mantle 条
 
 | 区域 | 默认条目 |
 |---|---|
-| us-east-1 | `gpt-6.1-sol-mantle`、`gpt-6-sol-mantle`、`gpt-6-luna-mantle` |
+| us-east-1 | `gpt-6.1-sol-mantle`、`gpt-6-sol-mantle`、`gpt-6.1-terra-mantle`、`gpt-6-luna-mantle` |
 | us-west-2 | `gpt-6-astra-mantle`、`grok-4.6-mantle`、`grok-4.3`、`gemma-4` |
 
 ```bash
