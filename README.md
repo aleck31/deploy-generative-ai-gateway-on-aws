@@ -4,6 +4,9 @@
 
 ## Changelog
 
+### Unreleased
+- 升级默认 LiteLLM 版本至 v1.110.4：原默认 v1.104.1 所在的 1.104.x 已移出支持窗口（当前支持 1.111.x–1.108.x）
+
 ### v1.3.0
 - 升级默认 LiteLLM 版本至 v1.104.1：原默认 v1.96.2 已随支持窗口滚动而 EOL（当前支持 1.104.x–1.101.x）
 - **区分 mantle 与 runtime 两个推理端点**：GPT 与 Grok 在 Bedrock 上两端能力不同，现成对列出（6 条 runtime + 6 条 mantle），取舍写入 `model_info.description`（`GET /model/info` 可见），由调用方按场景自选
@@ -152,20 +155,20 @@ vi config/models.yaml
 
 ### LiteLLM Version Policy
 
-Default: `v1.104.1`. Set `LITELLM_VERSION` in `.env` — changing it requires a full `./deploy.sh` (the image is rebuilt, so `--skip-build` won't pick it up).
+Default: `v1.110.4`. Set `LITELLM_VERSION` in `.env` — changing it requires a full `./deploy.sh` (the image is rebuilt, so `--skip-build` won't pick it up).
 
 Since v1.84.0 LiteLLM follows SemVer (MINOR = weekly stable, PATCH = hotfix) and [supports only the four most recent MINOR lines](https://docs.litellm.ai/blog/version-support), rolling forward weekly — about a month of coverage per line.
 
 | Supported | End of life |
 |-----------|-------------|
-| `1.104.x` `1.103.x` `1.102.x` `1.101.x` | `1.100.x` and earlier |
+| `1.111.x` `1.110.x` `1.109.x` `1.108.x` | `1.107.x` and earlier |
 
 Pin a supported line, take its patches, and move up before it ages out. `main-stable` is deprecated and `:latest` tracks the newest stable, but pin an explicit version in production.
 
 Check a tag on **ghcr.io**, not GitHub releases — images ship ahead of (and sometimes without) a release:
 
 ```bash
-docker manifest inspect ghcr.io/berriai/litellm:v1.104.1 >/dev/null 2>&1 && echo exists
+docker manifest inspect ghcr.io/berriai/litellm:v1.110.4 >/dev/null 2>&1 && echo exists
 ```
 
 ## API Endpoints
