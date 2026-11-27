@@ -111,8 +111,6 @@ module "ecs_cluster" {
   langfuse_public_key = var.langfuse_public_key
   langfuse_secret_key = var.langfuse_secret_key
   langfuse_host = var.langfuse_host
-
-  depends_on = [ module.base ]
 }
 
 data "aws_subnets" "private" {
@@ -213,6 +211,4 @@ module "eks_cluster" {
   langfuse_public_key = var.langfuse_public_key
   langfuse_secret_key = var.langfuse_secret_key
   langfuse_host = var.langfuse_host
-
-  depends_on = [ module.base ]
 }
