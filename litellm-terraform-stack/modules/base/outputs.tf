@@ -40,6 +40,17 @@ output "EksAlbControllerPrivateEcrRepositoryName" {
 output "private_subnet_ids" {
   description = "List of IDs of private subnets"
   value = local.creating_new_vpc ? local.new_private_subnet_ids : local.existing_private_subnet_ids
+  # Subnets are usable only once routing and the endpoints tasks need at launch exist.
+  depends_on = [
+    aws_route_table_association.private,
+    aws_nat_gateway.this,
+    aws_vpc_endpoint.s3_gateway,
+    aws_vpc_endpoint.ecr,
+    aws_vpc_endpoint.ecr_docker,
+    aws_vpc_endpoint.secretsmanager,
+    aws_vpc_endpoint.cloudwatch_logs,
+    aws_vpc_endpoint.sts,
+  ]
 }
 
 output "public_subnet_ids" {
@@ -87,6 +98,8 @@ output "MiddlewareRepositoryUrl" {
 output "DatabaseUrlSecretArn" {
   description = "The endpoint of the main database"
   value       = aws_secretsmanager_secret.db_url_secret.arn
+  # The value exists only after RDS is up; consumers must not start before it.
+  depends_on = [aws_secretsmanager_secret_version.db_url_secret_ver]
 }
 
 output "RedisUrl" {
@@ -112,6 +125,7 @@ output "RedisPassword" {
 output "LitellmMasterAndSaltKeySecretArn" {
   description = "LiteLLM Master & Salt Key Secret ARN"
   value       = aws_secretsmanager_secret.litellm_master_salt.arn
+  depends_on  = [aws_secretsmanager_secret_version.litellm_master_salt_ver]
 }
 
 output "DbSecurityGroupId" {

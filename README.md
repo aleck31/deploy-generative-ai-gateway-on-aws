@@ -4,6 +4,9 @@
 
 ## Changelog
 
+### Unreleased
+- 修复 v1.3.1 引入的全新部署失败：移除模块级 `depends_on` 后，ECS service 会在 RDS 就绪、数据库连接串写入 Secrets Manager 之前创建，task 启动报 `ResourceNotFoundException: ... staging label: AWSCURRENT` 而无法放置（ECS 路径实测复现）。改为在 base 模块的输出上声明依赖：`DatabaseUrlSecretArn` / `LitellmMasterAndSaltKeySecretArn` 等 secret 写入完成，`private_subnet_ids` 等私有子网路由、NAT 与 VPC endpoint 就绪。已有环境无资源变更；ECS 与 EKS 全新部署实测通过
+
 ### v1.3.1
 - 升级默认 LiteLLM 版本至 v1.110.4：原默认 v1.104.1 所在的 1.104.x 已移出支持窗口（当前支持 1.111.x–1.108.x）
 - 更新模型列表（44 → 50）：新增 Claude Fable 5.2（含 `cc-` Invoke 变体）、GPT-6.2 Astra / Sol（runtime）、GPT-6.1 Terra（runtime + mantle）、Kimi K3.1，均以 Bedrock model catalog 核对并在 demo 实测
