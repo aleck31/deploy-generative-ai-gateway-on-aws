@@ -5,6 +5,7 @@
 ## Changelog
 
 ### Unreleased
+- 修复 SSO 身份无法部署 EKS：admin access entry 的 principal 由 assumed-role ARN 拼出时丢掉了 role path（SSO 角色位于 `/aws-reserved/sso.amazonaws.com/<region>/`），`CreateAccessEntry` 报 `invalid principal`。改用 `aws_iam_session_context` 的 `issuer_arn`，无 path 的角色与 IAM 用户结果不变
 - 修复 v1.3.1 引入的全新部署失败：移除模块级 `depends_on` 后，ECS service 会在 RDS 就绪、数据库连接串写入 Secrets Manager 之前创建，task 启动报 `ResourceNotFoundException: ... staging label: AWSCURRENT` 而无法放置（ECS 路径实测复现）。改为在 base 模块的输出上声明依赖：`DatabaseUrlSecretArn` / `LitellmMasterAndSaltKeySecretArn` 等 secret 写入完成，`private_subnet_ids` 等私有子网路由、NAT 与 VPC endpoint 就绪。已有环境无资源变更；ECS 与 EKS 全新部署实测通过
 
 ### v1.3.1

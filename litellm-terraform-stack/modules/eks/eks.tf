@@ -300,16 +300,14 @@ resource "aws_eks_access_entry" "operators" {
   kubernetes_groups = ["eks-operators"]
 }
 
+data "aws_iam_session_context" "current" {
+  arn = data.aws_caller_identity.current.arn
+}
+
 locals {
-  # Split the ARN into components
-  arn_parts = split(":", data.aws_caller_identity.current.arn)
-  
-  # Determine if this is a user or assumed role
-  is_assumed_role = length(regexall("assumed-role", local.arn_parts[5])) > 0
-  
-  role_name = split("/", data.aws_caller_identity.current.arn)[1]
-  # Construct the appropriate ARN
-  principal_arn = local.is_assumed_role ? "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.role_name}" : data.aws_caller_identity.current.arn
+  # issuer_arn is the IAM role ARN including its path (e.g. SSO roles under
+  # /aws-reserved/sso.amazonaws.com/); for IAM users it is the user ARN.
+  principal_arn = data.aws_iam_session_context.current.issuer_arn
 }
 
 
