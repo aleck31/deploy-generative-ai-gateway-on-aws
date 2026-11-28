@@ -7,6 +7,8 @@
 ### Unreleased
 - 修复 SSO 身份无法部署 EKS：admin access entry 的 principal 由 assumed-role ARN 拼出时丢掉了 role path（SSO 角色位于 `/aws-reserved/sso.amazonaws.com/<region>/`），`CreateAccessEntry` 报 `invalid principal`。改用 `aws_iam_session_context` 的 `issuer_arn`，无 path 的角色与 IAM 用户结果不变
 - 修复 EKS 路径不遵循 `USE_ROUTE53` 与 `RECORD_NAME` 约定：`USE_ROUTE53=false` 时仍查询 hosted zone 并建记录（无 `HOSTED_ZONE_NAME` 时报 `multiple Route 53 Hosted Zones matched`），现在与 ECS 一致不创建记录、ingress 不限制 host；ingress host 直接用 `RECORD_NAME`，按 README 填子域名（如 `genai`）时 ALB 规则匹配不到请求，现在拼成完整域名（已填完整域名的部署不变）。⚠ 此前 `USE_ROUTE53=false` 却依赖 EKS 创建 Route53 记录的部署，升级后记录会被删除
+- 修复 EKS 部署/卸载耗时较长时报 `Unauthorized`：kubernetes / helm provider 改用 `aws eks get-token` exec 按需取 token，不再用 15 分钟过期的 `aws_eks_cluster_auth` 静态 token。此前 `undeploy.sh` 中途 token 过期会删不掉 ingress，ALB Controller 建的 ALB、target group、安全组残留，导致子网与 VPC 删除失败
+- 修复本机 `~/.config/helm` 已有同 URL 仓库（如 `eks`）但无索引缓存时，安装 AWS Load Balancer Controller 报 `no cached repo found`：helm provider 改用项目内独立的 `.helm/` 仓库配置与缓存
 - 部署结束的摘要统一取 Terraform 的 `ServiceURL` 输出：此前 `USE_ROUTE53=false` 时读取不存在的 `LoadBalancerDNS` 输出、显示为空，`RECORD_NAME` 填完整域名时 URL 重复拼接 zone
 - 修复 v1.3.1 引入的全新部署失败：移除模块级 `depends_on` 后，ECS service 会在 RDS 就绪、数据库连接串写入 Secrets Manager 之前创建，task 启动报 `ResourceNotFoundException: ... staging label: AWSCURRENT` 而无法放置（ECS 路径实测复现）。改为在 base 模块的输出上声明依赖：`DatabaseUrlSecretArn` / `LitellmMasterAndSaltKeySecretArn` 等 secret 写入完成，`private_subnet_ids` 等私有子网路由、NAT 与 VPC endpoint 就绪。已有环境无资源变更；ECS 与 EKS 全新部署实测通过
 

@@ -31,6 +31,7 @@ deploy.log
 *.pyc
 .terraform.lock.hcl
 .terraform
+.helm
 terraform.tfstate
 terraform.tfstate.backup
 .terraform.tfstate.lock.info

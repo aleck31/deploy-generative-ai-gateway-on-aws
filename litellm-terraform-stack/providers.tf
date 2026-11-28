@@ -46,21 +46,39 @@ resource "aws_servicecatalogappregistry_application" "solution_application" {
 
 
 
-data "aws_eks_cluster_auth" "cluster" {
-  count = local.platform == "EKS" ? 1 : 0
-  name = module.eks_cluster[0].cluster_name
+locals {
+  eks_cluster_name = local.platform == "EKS" ? module.eks_cluster[0].cluster_name : ""
+  # exec gets a fresh token on each use; a static aws_eks_cluster_auth token expires
+  # after 15 minutes and long applies/destroys then fail with Unauthorized.
+  eks_exec = {
+    api_version = "client.authentication.k8s.io/v1beta1"
+    command     = "aws"
+    args        = ["eks", "get-token", "--cluster-name", local.eks_cluster_name, "--region", data.aws_region.current.name]
+  }
 }
 
 provider "kubernetes" {
   host                   = local.platform == "EKS" ? module.eks_cluster[0].cluster_endpoint : ""
   cluster_ca_certificate = local.platform == "EKS" ? base64decode(module.eks_cluster[0].cluster_ca) : ""
-  token = local.platform == "EKS" ? data.aws_eks_cluster_auth.cluster[0].token : ""
+  exec {
+    api_version = local.eks_exec.api_version
+    command     = local.eks_exec.command
+    args        = local.eks_exec.args
+  }
 }
 
 provider "helm" {
   kubernetes {
     host                   = local.platform == "EKS" ? module.eks_cluster[0].cluster_endpoint : ""
     cluster_ca_certificate = local.platform == "EKS" ? base64decode(module.eks_cluster[0].cluster_ca) : ""
-    token = local.platform == "EKS" ? data.aws_eks_cluster_auth.cluster[0].token : ""
+    exec {
+      api_version = local.eks_exec.api_version
+      command     = local.eks_exec.command
+      args        = local.eks_exec.args
+    }
   }
+  # Isolated from the user's ~/.config/helm: a local repo with the same URL but no
+  # cached index makes chart downloads fail with "no cached repo found".
+  repository_config_path = "${path.root}/.helm/repositories.yaml"
+  repository_cache       = "${path.root}/.helm/cache"
 }
