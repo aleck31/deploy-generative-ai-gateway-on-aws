@@ -10,6 +10,8 @@ variable "deployment_platform" {
 
 locals {
   platform = upper(var.deployment_platform)
+  # RECORD_NAME is a subdomain of HOSTED_ZONE_NAME; a fully qualified value is accepted as-is.
+  record_fqdn = (var.record_name == var.hosted_zone_name || endswith(var.record_name, ".${var.hosted_zone_name}")) ? var.record_name : "${var.record_name}.${var.hosted_zone_name}"
 }
 
 # ECS and EKS Variables

@@ -274,6 +274,16 @@ variable "record_name" {
   type        = string
 }
 
+variable "record_fqdn" {
+  description = "Fully qualified record name, used as the ingress host when use_route53 is true"
+  type        = string
+}
+
+variable "use_route53" {
+  description = "Create the Route53 record and restrict the ingress to its host name"
+  type        = bool
+}
+
 variable "hosted_zone_name" {
   description = "Hosted zone name for the ingress"
   type        = string

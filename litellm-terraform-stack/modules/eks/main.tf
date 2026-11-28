@@ -318,7 +318,7 @@ resource "kubernetes_ingress_v1" "litellm" {
 
   spec {
     rule {
-      host = var.record_name
+      host = var.use_route53 ? var.record_fqdn : null
       http {
         # All middleware (value-added) features are served under /plus.
         # The middleware container strips the /plus prefix before routing (see

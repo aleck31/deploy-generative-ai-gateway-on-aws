@@ -1,14 +1,13 @@
-
 data "aws_route53_zone" "selected" {
-  name = var.hosted_zone_name
+  count        = var.use_route53 ? 1 : 0
+  name         = var.hosted_zone_name
   private_zone = var.public_load_balancer ? false : true
 }
 
-
-# Create the A record
 resource "aws_route53_record" "litellm" {
-  zone_id = data.aws_route53_zone.selected.zone_id
-  name    = var.record_name  # e.g., "litellm.mirodrr.people.aws.dev"
+  count   = var.use_route53 ? 1 : 0
+  zone_id = data.aws_route53_zone.selected[0].zone_id
+  name    = var.record_name
   type    = "A"
 
   alias {
@@ -18,4 +17,9 @@ resource "aws_route53_record" "litellm" {
   }
 
   depends_on = [kubernetes_ingress_v1.litellm]
+}
+
+moved {
+  from = aws_route53_record.litellm
+  to   = aws_route53_record.litellm[0]
 }

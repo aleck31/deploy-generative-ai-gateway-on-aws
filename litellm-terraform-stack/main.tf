@@ -187,6 +187,8 @@ module "eks_cluster" {
   certificate_arn = var.certificate_arn
   wafv2_acl_arn = module.base.WafAclArn
   record_name = var.record_name
+  record_fqdn = local.record_fqdn
+  use_route53 = var.use_route53
   hosted_zone_name = var.hosted_zone_name
   create_cluster = var.create_cluster
   vpc_id = module.base.VpcId

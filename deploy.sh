@@ -518,13 +518,9 @@ if [ $? -eq 0 ]; then
         MASTER_KEY=$(aws secretsmanager get-secret-value --secret-id "$MASTER_SECRET" --query "SecretString" --output text | python3 -c "import json,sys;print(json.loads(sys.stdin.read())['LITELLM_MASTER_KEY'])")
         echo "  Master Key:  $MASTER_KEY"
     fi
-    if [ "$USE_ROUTE53" = "true" ]; then
-        echo "  Admin UI:    https://${RECORD_NAME}.${HOSTED_ZONE_NAME}/ui/"
-        echo "  API Base:    https://${RECORD_NAME}.${HOSTED_ZONE_NAME}"
-    else
-        ALB_DNS=$(terraform output -raw LoadBalancerDNS 2>/dev/null || echo "")
-        echo "  ALB DNS:     $ALB_DNS"
-    fi
+    SERVICE_URL=$(terraform output -raw ServiceURL 2>/dev/null || echo "")
+    echo "  Admin UI:    ${SERVICE_URL}/ui/"
+    echo "  API Base:    ${SERVICE_URL}"
     PL_ID=$(terraform output -raw AlbPrefixListId 2>/dev/null || echo "")
     if [ -n "$PL_ID" ]; then
         echo "  Prefix List: $PL_ID (add allowed IPs via Console/CLI)"

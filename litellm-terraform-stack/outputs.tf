@@ -30,8 +30,10 @@ output "cloudfront_domain_name" {
 
 output "ServiceURL" {
   description = "The service URL"
-  value = var.use_route53 ? "https://${var.record_name}.${var.hosted_zone_name}" : (
-    var.use_cloudfront ? "https://${try(module.ecs_cluster[0].cloudfront_domain_name, "")}" : "https://${try(module.ecs_cluster[0].alb_dns_name, "")}"
+  value = local.platform == "EKS" ? module.eks_cluster[0].litellm_url : (
+    var.use_route53 ? "https://${local.record_fqdn}" : (
+      var.use_cloudfront ? "https://${try(module.ecs_cluster[0].cloudfront_domain_name, "")}" : "https://${try(module.ecs_cluster[0].alb_dns_name, "")}"
+    )
   )
 }
 
