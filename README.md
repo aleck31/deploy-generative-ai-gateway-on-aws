@@ -4,7 +4,9 @@
 
 ## Changelog
 
-### Unreleased
+### v1.3.2
+- 修复未启用 CloudFront 时 ALB 的 HTTP:80 监听器直接明文转发到 LiteLLM：ECS 改为 301 重定向到 HTTPS（启用 CloudFront 时仍按 secret header 转发）；EKS ingress 增加 `ssl-redirect`。⚠ 仍用 `http://` 访问的客户端会收到 301，POST 请求经重定向可能丢失请求体，请改用 `https://`
+- 修复 EKS 忽略 `ALB_ALLOWED_PREFIX_LIST_ID`：ALB Controller 建的安全组对 80/443 放行 0.0.0.0/0，现在填了 prefix list 时只放行该列表（未填时与此前相同）
 - 修复 SSO 身份无法部署 EKS：admin access entry 的 principal 由 assumed-role ARN 拼出时丢掉了 role path（SSO 角色位于 `/aws-reserved/sso.amazonaws.com/<region>/`），`CreateAccessEntry` 报 `invalid principal`。改用 `aws_iam_session_context` 的 `issuer_arn`，无 path 的角色与 IAM 用户结果不变
 - 修复 EKS 路径不遵循 `USE_ROUTE53` 与 `RECORD_NAME` 约定：`USE_ROUTE53=false` 时仍查询 hosted zone 并建记录（无 `HOSTED_ZONE_NAME` 时报 `multiple Route 53 Hosted Zones matched`），现在与 ECS 一致不创建记录、ingress 不限制 host；ingress host 直接用 `RECORD_NAME`，按 README 填子域名（如 `genai`）时 ALB 规则匹配不到请求，现在拼成完整域名（已填完整域名的部署不变）。⚠ 此前 `USE_ROUTE53=false` 却依赖 EKS 创建 Route53 记录的部署，升级后记录会被删除
 - 修复 EKS 部署/卸载耗时较长时报 `Unauthorized`：kubernetes / helm provider 改用 `aws eks get-token` exec 按需取 token，不再用 15 分钟过期的 `aws_eks_cluster_auth` 静态 token。此前 `undeploy.sh` 中途 token 过期会删不掉 ingress，ALB Controller 建的 ALB、target group、安全组残留，导致子网与 VPC 删除失败
@@ -12,6 +14,7 @@
 - 部署结束的摘要统一取 Terraform 的 `ServiceURL` 输出：此前 `USE_ROUTE53=false` 时读取不存在的 `LoadBalancerDNS` 输出、显示为空，`RECORD_NAME` 填完整域名时 URL 重复拼接 zone
 - 修复 v1.3.1 引入的全新部署失败：移除模块级 `depends_on` 后，ECS service 会在 RDS 就绪、数据库连接串写入 Secrets Manager 之前创建，task 启动报 `ResourceNotFoundException: ... staging label: AWSCURRENT` 而无法放置（ECS 路径实测复现）。改为在 base 模块的输出上声明依赖：`DatabaseUrlSecretArn` / `LitellmMasterAndSaltKeySecretArn` 等 secret 写入完成，`private_subnet_ids` 等私有子网路由、NAT 与 VPC endpoint 就绪。已有环境无资源变更；ECS 与 EKS 全新部署实测通过
 - 修复 EKS 上 LiteLLM 与 middleware 容器反复重启：LiteLLM 启动约需 1–2 分钟，超过 liveness probe 的宽限期（20s + 3×10s）被 kubelet 杀掉，middleware 的健康检查转发到 LiteLLM 也随之失败。两个容器增加 startup probe（最长 5 分钟），启动完成后才开始 liveness 检查
+- 已知问题（EKS）：`undeploy.sh` 会卡在删除 ingress，原因是 VPC endpoint / NAT 与 Kubernetes 资源并行销毁，ALB Controller 失去 EC2 API 访问、无法删除 ALB。临时处理：手动删除 `k8s-default-litellmi-*` ALB 与 target group，清空 ingress 与 targetgroupbinding 的 finalizers，删除 `k8s-*` 安全组后重跑 `undeploy.sh`。`USE_ROUTE53=true` 下的 EKS 全新部署尚未实测
 
 ### v1.3.1
 - 升级默认 LiteLLM 版本至 v1.110.4：原默认 v1.104.1 所在的 1.104.x 已移出支持窗口（当前支持 1.111.x–1.108.x）

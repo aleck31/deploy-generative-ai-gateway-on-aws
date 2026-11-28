@@ -18,16 +18,30 @@ resource "aws_lb" "this" {
   }
 }
 
-# HTTP Listener for CloudFront origin connection
+# HTTP Listener: CloudFront origin connection when use_cloudfront, otherwise redirect to HTTPS
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
 
-  # Use tg_4000 as the default
-  default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.tg_4000.arn
+  dynamic "default_action" {
+    for_each = var.use_cloudfront ? [1] : []
+    content {
+      type             = "forward"
+      target_group_arn = aws_lb_target_group.tg_4000.arn
+    }
+  }
+
+  dynamic "default_action" {
+    for_each = var.use_cloudfront ? [] : [1]
+    content {
+      type = "redirect"
+      redirect {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
   }
 }
 

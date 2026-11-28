@@ -327,15 +327,20 @@ resource "kubernetes_ingress_v1" "litellm" {
   wait_for_load_balancer = true
   metadata {
     name = "litellm-ingress"
-    annotations = {
+    annotations = merge({
       "kubernetes.io/ingress.class"               = "alb"
       "alb.ingress.kubernetes.io/scheme"          = var.public_load_balancer ? "internet-facing" : "internal"
       "alb.ingress.kubernetes.io/target-type"     = "ip"
       "alb.ingress.kubernetes.io/listen-ports"    = jsonencode([{ "HTTP" = 80 }, { "HTTPS" = 443 }])
+      "alb.ingress.kubernetes.io/ssl-redirect"    = "443"
       "alb.ingress.kubernetes.io/certificate-arn" = var.certificate_arn
       "alb.ingress.kubernetes.io/ssl-policy"      = "ELBSecurityPolicy-2016-08"
       "alb.ingress.kubernetes.io/wafv2-acl-arn"   = var.enable_waf ? var.wafv2_acl_arn : ""
-    }
+      },
+      # Replaces the controller's 0.0.0.0/0 default inbound rule
+      var.alb_allowed_prefix_list_id != "" ? {
+        "alb.ingress.kubernetes.io/security-group-prefix-lists" = var.alb_allowed_prefix_list_id
+    } : {})
   }
 
   spec {
