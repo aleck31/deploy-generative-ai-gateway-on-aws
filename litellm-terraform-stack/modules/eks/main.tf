@@ -203,6 +203,17 @@ resource "kubernetes_deployment" "litellm" {
             }
           }
 
+          # LiteLLM can take minutes to start (DB migrations); liveness only starts
+          # once this passes, so slow starts are not killed mid-boot.
+          startup_probe {
+            http_get {
+              path = "/health/liveliness"
+              port = 4000
+            }
+            period_seconds    = 10
+            failure_threshold = 30
+          }
+
           readiness_probe {
             http_get {
               path = "/health/liveliness"
@@ -274,6 +285,17 @@ resource "kubernetes_deployment" "litellm" {
             secret_ref {
               name = kubernetes_secret.middleware_secrets.metadata[0].name
             }
+          }
+
+          # This health check proxies to LiteLLM, so it fails until LiteLLM is up;
+          # liveness only starts once this passes.
+          startup_probe {
+            http_get {
+              path = "/bedrock/health/liveliness"
+              port = 3000
+            }
+            period_seconds    = 10
+            failure_threshold = 30
           }
 
           readiness_probe {

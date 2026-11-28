@@ -11,6 +11,7 @@
 - 修复本机 `~/.config/helm` 已有同 URL 仓库（如 `eks`）但无索引缓存时，安装 AWS Load Balancer Controller 报 `no cached repo found`：helm provider 改用项目内独立的 `.helm/` 仓库配置与缓存
 - 部署结束的摘要统一取 Terraform 的 `ServiceURL` 输出：此前 `USE_ROUTE53=false` 时读取不存在的 `LoadBalancerDNS` 输出、显示为空，`RECORD_NAME` 填完整域名时 URL 重复拼接 zone
 - 修复 v1.3.1 引入的全新部署失败：移除模块级 `depends_on` 后，ECS service 会在 RDS 就绪、数据库连接串写入 Secrets Manager 之前创建，task 启动报 `ResourceNotFoundException: ... staging label: AWSCURRENT` 而无法放置（ECS 路径实测复现）。改为在 base 模块的输出上声明依赖：`DatabaseUrlSecretArn` / `LitellmMasterAndSaltKeySecretArn` 等 secret 写入完成，`private_subnet_ids` 等私有子网路由、NAT 与 VPC endpoint 就绪。已有环境无资源变更；ECS 与 EKS 全新部署实测通过
+- 修复 EKS 上 LiteLLM 与 middleware 容器反复重启：LiteLLM 启动约需 1–2 分钟，超过 liveness probe 的宽限期（20s + 3×10s）被 kubelet 杀掉，middleware 的健康检查转发到 LiteLLM 也随之失败。两个容器增加 startup probe（最长 5 分钟），启动完成后才开始 liveness 检查
 
 ### v1.3.1
 - 升级默认 LiteLLM 版本至 v1.110.4：原默认 v1.104.1 所在的 1.104.x 已移出支持窗口（当前支持 1.111.x–1.108.x）
