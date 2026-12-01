@@ -4,6 +4,9 @@
 
 ## Changelog
 
+### Unreleased
+- 新增 `SPEND_LOGS_RETENTION_PERIOD` 配置项：设置 spend log 保留期（如 `30d`），LiteLLM 每天删除更早的请求日志，避免 RDS 磁盘被写满。留空（默认）则不限期，可在控制台 Admin Panel → Logging Settings 设置；在 `.env` 设值后控制台该项锁定。不带单位的值（如 `30`）LiteLLM 会静默忽略，`deploy.sh` 改为直接报错
+
 ### v1.3.2
 - 修复未启用 CloudFront 时 ALB 的 HTTP:80 监听器直接明文转发到 LiteLLM：ECS 改为 301 重定向到 HTTPS（启用 CloudFront 时仍按 secret header 转发）；EKS ingress 增加 `ssl-redirect`。⚠ 仍用 `http://` 访问的客户端会收到 301，POST 请求经重定向可能丢失请求体，请改用 `https://`
 - 修复 EKS 忽略 `ALB_ALLOWED_PREFIX_LIST_ID`：ALB Controller 建的安全组对 80/443 放行 0.0.0.0/0，现在填了 prefix list 时只放行该列表（未填时与此前相同）
@@ -110,6 +113,7 @@
 - [Architecture](#architecture)
 - [How to Deploy](#how-to-deploy)
 - [API Endpoints](#api-endpoints)
+- [Spend Log Retention](#spend-log-retention)
 - [AWS MAP 2.0 Tagging](#aws-map-20-tagging)
 - [Distribution Options](#distribution-options)
 - [AWS Services in this Guidance](#aws-services-in-this-Guidance)
@@ -228,6 +232,17 @@ When both `SLACK_WEBHOOK_URL` and `LARK_WEBHOOK_URL` are set, alerts fan out to 
 **How Lark works:** LiteLLM has no native Lark channel (Lark isn't Slack-compatible). The middleware exposes an internal endpoint (`/webhook/slack-to-lark`, module `middleware/lark_alerting.py`) that receives LiteLLM's Slack-format alerts, translates them into Lark interactive cards, and forwards them to `LARK_WEBHOOK_URL` (signing them if `LARK_WEBHOOK_SECRET` is set). This mirrors how LiteLLM officially integrates Discord/Teams via Slack-compatible webhooks. The endpoint is internal-only (localhost between containers) and is not exposed via the ALB/ingress.
 
 **Lark bot security:** signature verification is recommended (set `LARK_WEBHOOK_SECRET`); IP allowlisting is not recommended (the middleware egresses via the NAT gateway EIP); custom keywords may not match interactive cards reliably.
+
+## Spend Log Retention
+
+LiteLLM writes one row to `LiteLLM_SpendLogs` in RDS per request and keeps it forever by default, so the database grows until the disk fills. Set a retention period in one of two places:
+
+| Where | Effect |
+|-------|--------|
+| `.env` `SPEND_LOGS_RETENTION_PERIOD` (e.g. `30d`, `12w`, `6mo`; unit required) | Applied on every `deploy.sh`. The console field is locked: saving it there returns an error |
+| Empty in `.env` (default), set in **Admin Panel → Logging Settings → Maximum Spend Logs Retention Period** | Takes effect without a redeploy; empty means no limit |
+
+A cleanup job deletes rows older than the period once a day. Daily spend aggregates (usage dashboards, budgets) are kept; only per-request logs older than the period are removed.
 
 ## AWS MAP 2.0 Tagging
 

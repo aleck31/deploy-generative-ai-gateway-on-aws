@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate config/config.yaml from models.yaml + base settings"""
-import yaml, os, subprocess
+import yaml, os, re, subprocess, sys
 
 base_path = "config/default-config-base.yaml"
 models_path = "config/models.yaml"
@@ -109,6 +109,15 @@ if _alert_sinks:
     else:
         # Multiple destinations: fan out per alert type to all sinks.
         gs['alert_to_webhook_url'] = {t: list(_alert_sinks) for t in _ALERT_TYPES}
+
+# Spend log retention: only written when set, because any key present in config.yaml
+# (even empty) makes LiteLLM reject edits from the Admin UI.
+_retention = os.environ.get('SPEND_LOGS_RETENTION_PERIOD', '').strip()
+if _retention:
+    # LiteLLM silently ignores a value without a unit (e.g. "30") and reads "m" as minutes, so allow only d/w/mo
+    if not re.fullmatch(r'[1-9]\d*(d|w|mo)', _retention):
+        sys.exit(f"Error: SPEND_LOGS_RETENTION_PERIOD={_retention!r} must be days, weeks or months, e.g. 30d, 12w, 6mo")
+    config.setdefault('general_settings', {})['maximum_spend_logs_retention_period'] = _retention
 
 def strip_empty_params(params):
     """Drop keys whose value carries no configuration (None / empty / whitespace-only).
