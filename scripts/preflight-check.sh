@@ -103,8 +103,6 @@ fi
 if [ "${USE_CLOUDFRONT:-true}" = "true" ]; then
   probe "cloudfront:ListDistributions" aws cloudfront list-distributions --max-items 1
 fi
-# Service Catalog AppRegistry (solution tagging - common perm gap)
-probe "servicecatalog:ListApplications" aws servicecatalog-appregistry list-applications --max-results 1
 
 echo "======================="
 if [ "$FAIL" -eq 1 ]; then

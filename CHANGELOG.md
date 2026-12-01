@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 修复从未使用过 Service Catalog AppRegistry 的账号无法全新部署（上游 #154）：AppRegistry 已进入维护模式，不再允许新客户创建应用。移除 `aws_servicecatalogappregistry_application` 及 preflight 中对应的权限检查；已有部署升级时该应用会被删除，不影响其它资源
 - 文档重新组织：README 精简为快速开始、配置、网络访问、API、运维等用户常用内容，网络访问、告警、数据库、安全、成本的细节移到 `docs/`；修正与当前代码不符的描述（公网 ALB 的放行范围、WAF 为 count 模式、CloudFront 到 ALB 走 HTTP）；新增中文版 `README.zh-CN.md`；更新日志移到 `CHANGELOG.md`
 - 新增 RDS 存储自动扩容（[#1](https://github.com/aleck31/deploy-generative-ai-gateway-on-aws/issues/1)）：此前 RDS 固定 `RDS_ALLOCATED_STORAGE_GB`（默认 50GB），spend log 持续写入会把磁盘写满、网关停止服务。新增 `RDS_MAX_ALLOCATED_STORAGE_GB`，留空时上限为分配值的 4 倍，设 `0` 关闭。剩余空间低于 10% 时 RDS 自动扩容，两次扩容至少间隔 6 小时，扩容后不能缩回。已有部署升级时 RDS 原地修改、不停机
 - 新增 `SPEND_LOGS_RETENTION_PERIOD` 配置项：设置 spend log 保留期（如 `30d`），LiteLLM 每天删除更早的请求日志，避免 RDS 磁盘被写满。留空（默认）则不限期，可在控制台 Admin Panel → Logging Settings 设置；在 `.env` 设值后控制台该项锁定。只接受天、周、月（如 `30d`、`12w`、`6mo`）：不带单位的值（如 `30`）LiteLLM 会静默忽略，`6m` 会被当成 6 分钟，`deploy.sh` 对这两种情况直接报错
