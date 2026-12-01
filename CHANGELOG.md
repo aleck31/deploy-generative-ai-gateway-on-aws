@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## v1.3.3
+- 加强 Lark 告警转发接口的访问控制：该接口只供网关内部调用，现在拒绝外部请求
 - 修复 EKS 上 LiteLLM 日志级别硬编码为 `DEBUG`（上游 #136）：改为与 ECS 一致的 `INFO`，减少日志量并避免输出请求细节
 - 修复从未使用过 Service Catalog AppRegistry 的账号无法全新部署（上游 #154）：AppRegistry 已进入维护模式，不再允许新客户创建应用。移除 `aws_servicecatalogappregistry_application` 及 preflight 中对应的权限检查；已有部署升级时该应用会被删除，不影响其它资源
 - 文档重新组织：README 精简为快速开始、配置、网络访问、API、运维等用户常用内容，网络访问、告警、数据库、安全、成本的细节移到 `docs/`；修正与当前代码不符的描述（公网 ALB 的放行范围、WAF 为 count 模式、CloudFront 到 ALB 走 HTTP）；新增中文版 `README.zh-CN.md`；更新日志移到 `CHANGELOG.md`

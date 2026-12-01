@@ -174,9 +174,20 @@ def _build_message(text: str) -> Dict[str, Any]:
 # Endpoint
 # ---------------------------------------------------------------------------
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1"}
+
+
+def _is_local_call(request: Request) -> bool:
+    """LiteLLM calls this endpoint over localhost; anything via the ALB/ingress carries X-Forwarded-For."""
+    client_host = request.client.host if request.client else ""
+    return client_host in _LOOPBACK_HOSTS and "x-forwarded-for" not in request.headers
+
+
 @router.post("/webhook/slack-to-lark")
 async def slack_to_lark(request: Request):
     """Receive a LiteLLM Slack-format alert and forward it to Lark."""
+    if not _is_local_call(request):
+        return JSONResponse(status_code=403, content={"error": "internal endpoint"})
     if not LARK_WEBHOOK_URL:
         return Response(status_code=204)
     try:

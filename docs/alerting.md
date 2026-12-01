@@ -16,4 +16,4 @@ When both webhooks are set, alerts fan out to both. LiteLLM has no level-based f
 ALERT_TYPES="llm_exceptions,budget_alerts,llm_too_slow,llm_requests_hanging,outage_alerts,db_exceptions"
 ```
 
-LiteLLM has no Lark channel, so it sends Slack-format alerts to an internal middleware endpoint (`/webhook/slack-to-lark`, `middleware/lark_alerting.py`) that converts them to Lark cards. LiteLLM calls it over localhost, but the endpoint has no authentication and is also reachable through the ALB at `/plus/webhook/slack-to-lark`, so anyone who can reach the gateway can post to the Lark group. Don't use IP allowlisting on the Lark bot, because the middleware egresses through the NAT gateway.
+LiteLLM has no Lark channel, so it sends Slack-format alerts to an internal middleware endpoint (`/webhook/slack-to-lark`, `middleware/lark_alerting.py`) that converts them to Lark cards. The endpoint only accepts calls from LiteLLM in the same task or pod and rejects external requests. Don't use IP allowlisting on the Lark bot, because the middleware egresses through the NAT gateway.
