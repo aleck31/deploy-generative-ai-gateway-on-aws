@@ -169,7 +169,7 @@ resource "kubernetes_deployment" "litellm" {
 
           env {
             name  = "LITELLM_LOG"
-            value = "DEBUG"
+            value = "INFO"
           }
 
           env {
