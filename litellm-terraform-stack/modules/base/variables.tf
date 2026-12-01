@@ -50,6 +50,16 @@ variable "publicLoadBalancer" {
   type = bool
 }
 
+variable "use_cloudfront" {
+  description = "Whether CloudFront fronts the ALB (ECS only)"
+  type        = bool
+}
+
+variable "alb_allowed_prefix_list_id" {
+  description = "User-provided prefix list allowed to reach a public ALB; empty = create one"
+  type        = string
+}
+
 variable "create_private_hosted_zone_in_existing_vpc" {
   description = "In the case publicLoadBalancer=false (meaning we need a private hosted zone), and an vpc_id is provided, decides whether we create a private hosted zone, or assume one already exists and import it"
   type        = bool

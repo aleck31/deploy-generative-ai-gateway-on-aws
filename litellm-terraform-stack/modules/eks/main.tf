@@ -7,6 +7,8 @@ data "aws_region" "current" {}
 
 locals {
   azs = slice(data.aws_availability_zones.available.names, 0, 3)
+  # Internal ALB inbound, same ranges as the ECS module default
+  private_cidr_blocks = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
 }
 
 # Kubernetes Secrets
@@ -337,10 +339,12 @@ resource "kubernetes_ingress_v1" "litellm" {
       "alb.ingress.kubernetes.io/ssl-policy"      = "ELBSecurityPolicy-2016-08"
       "alb.ingress.kubernetes.io/wafv2-acl-arn"   = var.enable_waf ? var.wafv2_acl_arn : ""
       },
-      # Replaces the controller's 0.0.0.0/0 default inbound rule
-      var.alb_allowed_prefix_list_id != "" ? {
+      # Replaces the controller's 0.0.0.0/0 default inbound rule, matching the ECS ALB security group
+      var.public_load_balancer ? {
         "alb.ingress.kubernetes.io/security-group-prefix-lists" = var.alb_allowed_prefix_list_id
-    } : {})
+        } : {
+        "alb.ingress.kubernetes.io/inbound-cidrs" = join(",", local.private_cidr_blocks)
+    })
   }
 
   spec {

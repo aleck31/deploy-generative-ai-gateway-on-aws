@@ -66,7 +66,7 @@ vi config/models.yaml
 | ALB + 自定义域名 | `false` | `true` | `true` | `https://genai.example.com` |
 | 仅 VPC 内网 | `false` | `true` | `false` | `https://genai.example.internal` |
 
-CloudFront 只在 ECS 上创建；EKS 上直接访问 ALB。公网 ALB 且不用 CloudFront 时，只有 `ALB_ALLOWED_PREFIX_LIST_ID` 中的 IP 能连接。ECS 上留空会创建一个空的 prefix list，部署后自行添加条目；EKS 上留空即放行 `0.0.0.0/0`。请始终使用 `https://`，HTTP 会被重定向。详见 [docs/network-access.md](docs/network-access.md)。
+CloudFront 只在 ECS 上创建；EKS 上直接访问 ALB。公网 ALB 且不用 CloudFront 时，只有 `ALB_ALLOWED_PREFIX_LIST_ID` 中的 IP 能连接。留空会创建一个空的 prefix list，部署后自行添加条目。请始终使用 `https://`，HTTP 会被重定向。详见 [docs/network-access.md](docs/network-access.md)。
 
 ## API 端点
 

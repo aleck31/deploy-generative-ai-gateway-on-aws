@@ -18,7 +18,7 @@ Scenarios 2–4 also need `HOSTED_ZONE_NAME`, `RECORD_NAME` and `CERTIFICATE_ARN
 | Scenario | ALB security group allows |
 |----------|---------------------------|
 | CloudFront (1, 2), ECS only | The AWS-managed CloudFront origin-facing prefix list; requests must also carry the CloudFront secret header |
-| Public ALB (3) | `ALB_ALLOWED_PREFIX_LIST_ID`. If empty, ECS creates an empty prefix list `<STACK_NAME>-alb-allowed-ips` for you to fill in, so nobody can connect until you add entries. EKS falls back to `0.0.0.0/0` |
+| Public ALB (3) | `ALB_ALLOWED_PREFIX_LIST_ID`. If empty, an empty prefix list `<STACK_NAME>-alb-allowed-ips` is created for you to fill in, so nobody can connect until you add entries |
 | Private (4) | Private subnet CIDRs; reach it over VPN, Direct Connect, peering or Transit Gateway |
 
 Without CloudFront, HTTP:80 returns a 301 redirect to HTTPS. Clients should call `https://` directly, because a POST that follows a redirect can lose its body.

@@ -16,6 +16,12 @@ resource "aws_cloudformation_stack" "guidance_deployment_metrics" {
     STACK
 }
 
+# The auto-created ALB prefix list moved from the ECS module to base so EKS uses it too
+moved {
+  from = module.ecs_cluster[0].aws_ec2_managed_prefix_list.alb_allowed[0]
+  to   = module.base.aws_ec2_managed_prefix_list.alb_allowed[0]
+}
+
 module "base" {
   source = "./modules/base"
   name = var.name
@@ -30,6 +36,8 @@ module "base" {
   hostedZoneName = var.hosted_zone_name
   create_private_hosted_zone_in_existing_vpc = var.create_private_hosted_zone_in_existing_vpc
   publicLoadBalancer = var.public_load_balancer
+  use_cloudfront = var.use_cloudfront
+  alb_allowed_prefix_list_id = var.alb_allowed_prefix_list_id
   rds_instance_class = var.rds_instance_class
   rds_allocated_storage = var.rds_allocated_storage
   rds_max_allocated_storage = var.rds_max_allocated_storage
@@ -106,7 +114,7 @@ module "ecs_cluster" {
   public_subnets = module.base.public_subnet_ids
   disable_swagger_page = var.disable_swagger_page
   disable_admin_ui = var.disable_admin_ui
-  alb_allowed_prefix_list_id = var.alb_allowed_prefix_list_id
+  alb_allowed_prefix_list_id = module.base.AlbAllowedPrefixListId
   ecs_memory_gb = var.ecs_memory_gb
   enable_waf = var.enable_waf
   langfuse_public_key = var.langfuse_public_key
@@ -209,7 +217,7 @@ module "eks_cluster" {
   public_load_balancer = var.public_load_balancer
   disable_swagger_page = var.disable_swagger_page
   disable_admin_ui = var.disable_admin_ui
-  alb_allowed_prefix_list_id = var.alb_allowed_prefix_list_id
+  alb_allowed_prefix_list_id = module.base.AlbAllowedPrefixListId
   enable_waf = var.enable_waf
   langfuse_public_key = var.langfuse_public_key
   langfuse_secret_key = var.langfuse_secret_key

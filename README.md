@@ -66,7 +66,7 @@ All settings live in `.env`; `.env.template` documents every variable. `config/c
 | ALB with custom domain | `false` | `true` | `true` | `https://genai.example.com` |
 | Private VPC only | `false` | `true` | `false` | `https://genai.example.internal` |
 
-CloudFront is only created on ECS; on EKS the ALB is reached directly. With a public ALB and no CloudFront, only IPs in `ALB_ALLOWED_PREFIX_LIST_ID` can connect. On ECS, leaving it empty creates an empty prefix list that you fill in after deploying; on EKS, empty means `0.0.0.0/0`. Always call `https://`; HTTP is redirected. Details: [docs/network-access.md](docs/network-access.md).
+CloudFront is only created on ECS; on EKS the ALB is reached directly. With a public ALB and no CloudFront, only IPs in `ALB_ALLOWED_PREFIX_LIST_ID` can connect. Leaving it empty creates an empty prefix list that you fill in after deploying. Always call `https://`; HTTP is redirected. Details: [docs/network-access.md](docs/network-access.md).
 
 ## API Endpoints
 

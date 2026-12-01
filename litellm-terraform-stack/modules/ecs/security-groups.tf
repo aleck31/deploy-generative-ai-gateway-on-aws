@@ -12,11 +12,11 @@ resource "aws_security_group" "ecs_service_sg" {
   vpc_id      = var.vpc_id
 
   egress {
-    from_port        = 0
-    to_port          = 0
-    protocol         = "-1"  # "-1" represents all protocols
-    cidr_blocks      = ["0.0.0.0/0"]
-    description      = "Allow all outbound traffic by default"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1" # "-1" represents all protocols
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "Allow all outbound traffic by default"
   }
 }
 
@@ -69,30 +69,10 @@ data "aws_ec2_managed_prefix_list" "cloudfront" {
   name  = "com.amazonaws.global.cloudfront.origin-facing"
 }
 
-# Auto-create prefix list if none provided (entries managed outside Terraform)
-resource "aws_ec2_managed_prefix_list" "alb_allowed" {
-  count          = var.public_load_balancer && !var.use_cloudfront && var.alb_allowed_prefix_list_id == "" ? 1 : 0
-  name           = "${var.name}-alb-allowed-ips"
-  address_family = "IPv4"
-  max_entries    = 30
-
-  tags = {
-    Name = "${var.name}-alb-allowed-ips"
-  }
-
-  lifecycle {
-    ignore_changes = [entry]
-  }
-}
-
 locals {
-  # Determine prefix list: CloudFront managed > user-provided > auto-created
-  alb_prefix_list_id = (
-    var.use_cloudfront ? data.aws_ec2_managed_prefix_list.cloudfront[0].id :
-    var.alb_allowed_prefix_list_id != "" ? var.alb_allowed_prefix_list_id :
-    var.public_load_balancer ? aws_ec2_managed_prefix_list.alb_allowed[0].id : ""
-  )
-  alb_cidr_blocks = var.public_load_balancer ? ["0.0.0.0/0"] : var.private_subnets_cidr_blocks
+  # CloudFront managed list when fronted by CloudFront, else the base module's list ("" for a private ALB)
+  alb_prefix_list_id = var.use_cloudfront ? data.aws_ec2_managed_prefix_list.cloudfront[0].id : var.alb_allowed_prefix_list_id
+  alb_cidr_blocks    = var.public_load_balancer ? ["0.0.0.0/0"] : var.private_subnets_cidr_blocks
 }
 
 resource "aws_security_group" "alb_sg" {

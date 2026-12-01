@@ -56,5 +56,5 @@ output "cloudfront_auth_secret" {
 }
 
 output "AlbPrefixListId" {
-  value = try(module.ecs_cluster[0].AlbPrefixListId, "")
+  value = module.base.AlbAllowedPrefixListId
 }

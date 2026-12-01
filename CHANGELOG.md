@@ -1,6 +1,7 @@
 # Changelog
 
 ## v1.3.3
+- 统一 `ALB_ALLOWED_PREFIX_LIST_ID` 留空时的行为：ECS 与 EKS 现在共用自动创建的 prefix list `<STACK_NAME>-alb-allowed-ips`，公网 ALB 默认只允许列表中的地址访问，内网 ALB 只允许私有地址段。已有 ECS 部署无资源变更。⚠ 此前留空的 EKS 部署，升级后需把允许访问的 IP 加入该 prefix list
 - 加强 Lark 告警转发接口的访问控制：该接口只供网关内部调用，现在拒绝外部请求
 - 修复 EKS 上 LiteLLM 日志级别硬编码为 `DEBUG`（上游 #136）：改为与 ECS 一致的 `INFO`，减少日志量并避免输出请求细节
 - 修复从未使用过 Service Catalog AppRegistry 的账号无法全新部署（上游 #154）：AppRegistry 已进入维护模式，不再允许新客户创建应用。移除 `aws_servicecatalogappregistry_application` 及 preflight 中对应的权限检查；已有部署升级时该应用会被删除，不影响其它资源

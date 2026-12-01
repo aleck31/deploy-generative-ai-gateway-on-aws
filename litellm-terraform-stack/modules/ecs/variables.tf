@@ -378,7 +378,7 @@ variable "langfuse_host" {
 }
 
 variable "alb_allowed_prefix_list_id" {
-  description = "Prefix list ID to restrict ALB ingress. If empty, uses 0.0.0.0/0 or private subnets."
+  description = "Prefix list allowed to reach a public ALB not behind CloudFront (from the base module)"
   type        = string
   default     = ""
 }
