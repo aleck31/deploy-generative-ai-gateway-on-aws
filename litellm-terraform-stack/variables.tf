@@ -392,6 +392,11 @@ variable "rds_allocated_storage" {
   description = "The allocated storage in GB for the RDS database"
 }
 
+variable "rds_max_allocated_storage" {
+  type        = number
+  description = "Storage autoscaling ceiling in GB for the RDS database; 0 disables autoscaling"
+}
+
 variable "redis_node_type" {
   type        = string
   description = "The node type for Redis clusters"

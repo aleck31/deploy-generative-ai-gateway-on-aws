@@ -407,6 +407,8 @@ export TF_VAR_ecrLitellmRepository=$APP_NAME
 export TF_VAR_ecrMiddlewareRepository=$MIDDLEWARE_APP_NAME
 export TF_VAR_rds_instance_class=$RDS_INSTANCE_CLASS
 export TF_VAR_rds_allocated_storage=$RDS_ALLOCATED_STORAGE_GB
+# Storage autoscaling ceiling: empty = 4x allocated, 0 = disabled
+export TF_VAR_rds_max_allocated_storage=${RDS_MAX_ALLOCATED_STORAGE_GB:-$(( RDS_ALLOCATED_STORAGE_GB * 4 ))}
 export TF_VAR_redis_node_type=$REDIS_NODE_TYPE
 export TF_VAR_redis_num_cache_clusters=$REDIS_NUM_CACHE_CLUSTERS
 export TF_VAR_disable_swagger_page=$DISABLE_SWAGGER_PAGE

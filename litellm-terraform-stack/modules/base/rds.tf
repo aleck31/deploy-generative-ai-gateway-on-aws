@@ -76,6 +76,7 @@ resource "aws_db_instance" "database" {
   instance_class            = var.rds_instance_class
   storage_type              = "gp3"
   allocated_storage         = var.rds_allocated_storage
+  max_allocated_storage     = var.rds_max_allocated_storage
   storage_encrypted         = true
   db_name                      = "litellm"
   db_subnet_group_name      = aws_db_subnet_group.main.name

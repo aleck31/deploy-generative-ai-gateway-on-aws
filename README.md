@@ -5,6 +5,7 @@
 ## Changelog
 
 ### Unreleased
+- 新增 RDS 存储自动扩容（[#1](https://github.com/aleck31/deploy-generative-ai-gateway-on-aws/issues/1)）：此前 RDS 固定 `RDS_ALLOCATED_STORAGE_GB`（默认 50GB），spend log 持续写入会把磁盘写满、网关停止服务。新增 `RDS_MAX_ALLOCATED_STORAGE_GB`，留空时上限为分配值的 4 倍，设 `0` 关闭。剩余空间低于 10% 时 RDS 自动扩容，两次扩容至少间隔 6 小时，扩容后不能缩回。已有部署升级时 RDS 原地修改、不停机
 - 新增 `SPEND_LOGS_RETENTION_PERIOD` 配置项：设置 spend log 保留期（如 `30d`），LiteLLM 每天删除更早的请求日志，避免 RDS 磁盘被写满。留空（默认）则不限期，可在控制台 Admin Panel → Logging Settings 设置；在 `.env` 设值后控制台该项锁定。不带单位的值（如 `30`）LiteLLM 会静默忽略，`deploy.sh` 改为直接报错
 
 ### v1.3.2
