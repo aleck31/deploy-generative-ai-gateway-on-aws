@@ -1,6 +1,7 @@
 # Changelog
 
 ## v1.3.3
+- 修复同一区域部署第二套环境（自定义 `STACK_NAME`）且 `ENABLE_WAF=true` 时报 `WAFDuplicateItemException`：WAF Web ACL 名称硬编码为 `LiteLLMWAF`。非默认 stack 改用 `<STACK_NAME>-waf`，默认 stack 名称不变、不会重建
 - 统一 `ALB_ALLOWED_PREFIX_LIST_ID` 留空时的行为：ECS 与 EKS 现在共用自动创建的 prefix list `<STACK_NAME>-alb-allowed-ips`，公网 ALB 默认只允许列表中的地址访问，内网 ALB 只允许私有地址段。已有 ECS 部署无资源变更。⚠ 此前留空的 EKS 部署，升级后需把允许访问的 IP 加入该 prefix list
 - 加强 Lark 告警转发接口的访问控制：该接口只供网关内部调用，现在拒绝外部请求
 - 修复 EKS 上 LiteLLM 日志级别硬编码为 `DEBUG`（上游 #136）：改为与 ECS 一致的 `INFO`，减少日志量并避免输出请求细节

@@ -3,7 +3,8 @@
 ###############################################################################
 resource "aws_wafv2_web_acl" "litellm_waf" {
   count       = var.enable_waf ? 1 : 0
-  name        = "LiteLLMWAF"
+  # Web ACL names are unique per Region; keep the historical name for the default stack
+  name        = var.name == "litellm-stack" ? "LiteLLMWAF" : "${var.name}-waf"
   description = "WAF for LiteLLM"
   scope       = "REGIONAL" # or CLOUDFRONT
 
